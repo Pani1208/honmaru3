@@ -684,14 +684,15 @@ function buildTitle(){
   crown=new T.Mesh(title.geometry,title.material.clone()); const cu=crown.material.uniforms; cu.uTime=U.time; cu.uMap.value=titleTex(CONFIG.live,'');
   crown.renderOrder=29; crown.frustumCulled=false; crown.visible=false; anchor.add(crown);
 }
-const CROWN_Y=.42, CROWN_S=.62;
+const CROWN_Y=.44, CROWN_S=.6;  // CROWN_Y: height above the lantern body's centre
 function stepCrown(dt,now,on){
   crownP=clamp01(crownP+dt*(on?1.25:-1.8));
   crown.visible=crownP>0; if(!crown.visible) return;
   const u=crown.material.uniforms;
   if(on){u.uIn.value=ease(crownP); u.uOut.value=0} else {u.uIn.value=1; u.uOut.value=1-crownP}
   const cyc=(now%4.5)/4.5; u.uShine.value=-.4+1.9*clamp01((cyc-.1)/.25);   // a light sweep every few seconds
-  crown.position.set(FLY.lantern.x+sw.z*.02, CROWN_Y+.012*Math.sin(now*1.3), .14+.04*ease(crownP));
+  // centred on the lantern body and at its depth, so the two line up from any viewing angle
+  crown.position.set(_c.x, _c.y+CROWN_Y+.012*Math.sin(now*1.3), _c.z+.02*ease(crownP));
   crown.scale.setScalar(CROWN_S*(1.08-.08*ease(crownP)));
   crown.rotation.set(-.12,0,Math.sin(now*.9)*.012);
 }
@@ -900,7 +901,6 @@ function animate(){
   else stepTitle(tt);
   let tp=now-tapT0; if(devtest&&window.__tp!=null) tp=window.__tp;
   stepTapTitle(tp); if(!tapBurst&&tp>TAP_D-.15){tapBurst=true; burst('tapTitle')}
-  stepCrown(dt,now,label>=0&&!pendingLabel&&ut>TD+.4&&tt>TD+1.6);
   if(!bursts.title&&tt>TD-.15){bursts.title=1; burst('title')}
   let t=tt-TD+(freeMode?.75:0);
   if(!bursts.hole&&t>.45&&paper){bursts.hole=1; burst('hole')}
@@ -942,6 +942,7 @@ function animate(){
   lantern.rotation.y=ry;
 
   body.getWorldPosition(_c); anchor.worldToLocal(_c); U.lightPos.value.copy(_c);
+  stepCrown(dt,now,label>=0&&!pendingLabel&&ut>TD+.4&&tt>TD+1.6);
   const out=smooth(.95,1.5,t);
   pool.position.set(_c.x,_c.y-.03,.003); pool.scale.set(.8,.95,1); pool.material.opacity=paper?out*.6*lit:0;
   shadow.position.set(_c.x+.03,_c.y-.06,.002); shadow.scale.set(.5,.82,1); shadow.rotation.z=tilt; shadow.material.opacity=paper?out*.85:0;
@@ -1098,30 +1099,6 @@ function filmGrade(x,w,h){
 function spaced(x,txt,px,py,sp){ // letter-spaced text (canvas letterSpacing is not everywhere yet)
   let cx=px; for(const ch of txt){x.fillText(ch,cx,py); cx+=x.measureText(ch).width+sp} return cx;
 }
-// orange seven-segment date burnt into the corner, like a 90s compact film camera ('27 1 14)
-function dateStamp(p,PW,PH,d){
-  const S={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'};
-  const txt=`'${String(d.getFullYear()).slice(2)} ${d.getMonth()+1} ${d.getDate()}`;
-  const h=34, w=18, t=4.2, gap=9, sk=.12;
-  let width=0; for(const ch of txt) width+=ch===' '?w*.7:ch==="'"?8:w+gap;
-  let x0=PW-38-width; const y0=PH-34-h;
-  p.save(); p.globalCompositeOperation='screen'; p.lineCap='round';
-  for(const pass of [0,1]){
-    p.shadowColor='rgba(255,110,30,.9)'; p.shadowBlur=pass?3:14;
-    p.strokeStyle=pass?'rgba(255,196,120,.95)':'rgba(255,120,40,.85)'; p.lineWidth=pass?t*.55:t;
-    let x=x0;
-    for(const ch of txt){
-      if(ch===' '){x+=w*.7; continue}
-      if(ch==="'"){p.beginPath(); p.moveTo(x+4,y0); p.lineTo(x+2,y0+8); p.stroke(); x+=8; continue}
-      const sx=y=>x+(h-(y-y0))*sk, L=(a,b,c,e)=>{p.beginPath(); p.moveTo(sx(b)+a,b); p.lineTo(sx(e)+c,e); p.stroke()};
-      const m=y0+h/2;
-      for(const g of S[ch]) ({a:()=>L(2,y0,w-2,y0),b:()=>L(w,y0+2,w,m-2),c:()=>L(w,m+2,w,y0+h-2),d:()=>L(2,y0+h,w-2,y0+h),
-        e:()=>L(0,m+2,0,y0+h-2),f:()=>L(0,y0+2,0,m-2),g:()=>L(2,m,w-2,m)})[g]();
-      x+=w+gap;
-    }
-  }
-  p.restore();
-}
 function compose(img,L,mode){
   const OW=1080, OH=1440, M=54, B=kouban?470:200, PW=OW-2*M, PH=OH-M-B;
   const out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
@@ -1147,7 +1124,6 @@ function compose(img,L,mode){
   // vignette and grain
   g=p.createRadialGradient(PW/2,PH*.45,PH*.35,PW/2,PH*.5,PH*.8); g.addColorStop(0,'rgba(20,8,14,0)'); g.addColorStop(1,'rgba(20,8,14,.45)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
   p.save(); p.globalAlpha=.2; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
-  dateStamp(p,PW,PH,shotTime||new Date());
   x.drawImage(ph,M,M);
   x.fillStyle='rgba(0,0,0,.08)'; x.fillRect(M,M+PH,PW,2); // print edge
 
