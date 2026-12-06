@@ -505,7 +505,7 @@ function buildScene(){
   petals=new T.InstancedMesh(petalGeo(),new T.MeshStandardMaterial({map:petalTex(),side:T.DoubleSide,roughness:.55}),24);
   petals.frustumCulled=false; petals.userData.p=Array.from({length:24},()=>({life:1,max:1,dead:true})); anchor.add(petals);
   setLabel();
-  if(devtest) window.__dbg={setFollow:v=>{follow=v},sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body};
+  if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body};
 }
 
 // ---------- particles ----------
@@ -598,7 +598,7 @@ function animate(){
   U.time.value=now;
   if(!anchor||!anchor.visible) return;
   // freeMode skips the paper opening and starts with the lantern already out
-  let t=(now-popT)+(freeMode?.75:0); const paper=!freeMode&&!follow;
+  let t=(now-popT)+(freeMode?.75:0); const paper=!freeMode;
   if(devtest&&window.__t!=null) t=window.__t;  // PC test: freeze the timeline
   if(!bursts.hole&&t>.45&&paper){bursts.hole=1; burst('hole')}
   if(!bursts.fl&&t>.95){bursts.fl=1; burst('flowers')}
@@ -626,7 +626,6 @@ function animate(){
   const grow=freeMode?easeBack(clamp01((now-popT)/.6)):1;
   pivot.position.set(FLY.lantern.x-Math.sin(FLY.lantern.tilt)*hh, FLY.lantern.y+Math.cos(FLY.lantern.tilt)*hh, paper?z0+(zEnd-z0)*rise:zEnd);
   lantern.scale.setScalar(K*sc*Math.max(.001,grow));
-  updateFollow(dt,now);
   stepSwing(dt,now,smooth(1.2,2.4,t));
   pivot.rotation.set(sw.x, 0, tilt+sw.z);
   tasselPivot.rotation.set(sw.tx,0,sw.tz);
@@ -653,40 +652,8 @@ function animate(){
 // ---------- 8th Wall pipeline ----------
 const cv=$('#camerafeed');
 function sizeCanvas(){cv.width=innerWidth;cv.height=innerHeight}  // the engine applies devicePixelRatio itself
-const tgt={p:new THREE.Vector3(), q:new THREE.Quaternion(), s:1}; let blendUntil=0;
-function onScreen(v){ _ndc.copy(v).project(camera); return _ndc.z<1&&Math.abs(_ndc.x)<1.05&&Math.abs(_ndc.y)<1.05; }
 function placeOnTarget(detail){
-  tgt.p.copy(detail.position); tgt.q.copy(detail.rotation); tgt.s=detail.scale;
-  if(follow){ if(!onScreen(tgt.p)) return;            // flyer seen again: glide back onto it
-    follow=false; offT=0; blendUntil=performance.now()/1000+.8; }
-  if(performance.now()/1000<blendUntil) return;        // animate() is gliding there
-  anchor.position.copy(tgt.p); anchor.quaternion.copy(tgt.q); anchor.scale.setScalar(tgt.s);
-}
-// ---- follow mode: when the lantern leaves the screen it lets go of the flyer and floats along in front of the camera ----
-let follow=false, offT=0; const _ndc=new THREE.Vector3(), _fd=new THREE.Object3D(), _fp=new THREE.Vector3(), _fo=new THREE.Vector3(),
-  _vPrev=new THREE.Vector3(), _vel=new THREE.Vector3(), _velPrev=new THREE.Vector3(), _acc=new THREE.Vector3(), _qi=new THREE.Quaternion(); let _hadPrev=false;
-function updateFollow(dt,now){
-  if(!lantern.visible) return;
-  if(now<blendUntil){ const k=1-Math.exp(-dt*7); anchor.position.lerp(tgt.p,k); anchor.quaternion.slerp(tgt.q,k); anchor.scale.setScalar(anchor.scale.x+(tgt.s-anchor.scale.x)*k); }
-  else if(!follow){ body.getWorldPosition(_fp); offT=onScreen(_fp)?0:offT+dt; if(offT>.3) follow=true; }
-  if(follow){
-    // distance at which the lantern fills about half the screen height
-    const tanHalf=1/camera.projectionMatrix.elements[5], d=.75*anchor.scale.x/(2*tanHalf*.5);
-    const fwd=_fo.set(0,0,-1).applyQuaternion(camera.quaternion);
-    _fd.position.copy(camera.position).addScaledVector(fwd,d);
-    _fd.up.set(0,1,0); if(Math.abs(fwd.y)>.85) _fd.up.applyQuaternion(camera.quaternion);
-    _fd.lookAt(camera.position);
-    // the anchor is the flyer centre; shift it so the lantern itself sits in the middle of the view
-    _fp.set(FLY.lantern.x,FLY.lantern.y-.06,R*K+.03).multiplyScalar(anchor.scale.x).applyQuaternion(_fd.quaternion);
-    _fd.position.sub(_fp);
-    const k=1-Math.exp(-dt*3); anchor.position.lerp(_fd.position,k); anchor.quaternion.slerp(_fd.quaternion,k);
-  }
-  // being carried around makes it swing (acceleration in the lantern's own frame)
-  if(_hadPrev&&dt>0){ _vel.copy(anchor.position).sub(_vPrev).divideScalar(dt);
-    if(follow){ _acc.copy(_vel).sub(_velPrev).divideScalar(dt); _qi.copy(anchor.quaternion).invert(); _acc.applyQuaternion(_qi).divideScalar(anchor.scale.x);
-      sw.vz+=Math.max(-3,Math.min(3,-_acc.x*.05))*dt; sw.vx+=Math.max(-3,Math.min(3,_acc.z*.03))*dt; }
-    _velPrev.copy(_vel); }
-  _vPrev.copy(anchor.position); _hadPrev=true;
+  anchor.position.copy(detail.position); anchor.quaternion.copy(detail.rotation); anchor.scale.setScalar(detail.scale);
 }
 const honmaruModule = {
   name:'honmaru3',
@@ -710,7 +677,7 @@ const honmaruModule = {
       if(!found){found=true; anchor.visible=true; onFound(); pop();}
     }},
     {event:'reality.imageupdated', process:({detail})=>{ if(detail.name===TARGET.name&&!freeMode) placeOnTarget(detail); }},
-    // imagelost: keep the lantern where it was; if it goes off screen it follows the camera (updateFollow)
+    // imagelost: keep the lantern where it was; world tracking holds it in place
   ],
 };
 function onFound(){ $('#scan').hidden=true; $('#ui').hidden=false; $('#hint').hidden=false; setTimeout(()=>{$('#hint').hidden=true},5000); }
@@ -719,7 +686,7 @@ function showErr(msg){ const e=$('#err'); e.textContent=msg; e.hidden=false; }
 // no flyer: put the lantern 1m in front of the viewer instead
 function placeFree(){
   if(!anchor) return;
-  freeMode=true; follow=false; offT=0;
+  freeMode=true;
   // 1m along the view, facing the camera; keep it upright unless the phone points straight up/down
   const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);
   anchor.position.copy(camera.position).addScaledVector(dir,1.35);
@@ -729,7 +696,7 @@ function placeFree(){
   anchor.visible=true; if(!found){found=true; onFound();} pop();
 }
 $('#noFlyer').addEventListener('click',placeFree);
-$('#resetBtn').addEventListener('click',()=>{ follow=false; offT=0; found=false; anchor.visible=false; freeMode=false; $('#ui').hidden=true; $('#scan').hidden=false; });
+$('#resetBtn').addEventListener('click',()=>{ found=false; anchor.visible=false; freeMode=false; $('#ui').hidden=true; $('#scan').hidden=false; });
 
 // tap the lantern to give it a push (it swings, the tassel follows, sparks fly)
 let down=null; const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
