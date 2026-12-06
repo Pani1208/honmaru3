@@ -50,11 +50,11 @@ def finish(t):
     for y in range(18, TH, 40):
         t[y:y + 3] *= 1.07
         t[y + 3:y + 5] *= .95
-    t += rng.normal(0, 6, (TH, TW, 1))
+    # paper grain is added in the shader (BODY_FS) so the files stay small
     return np.clip(t, 0, 255).astype(np.uint8)
 
 blank = procedural()
-cv2.imwrite(os.path.join(OUT,'lantern_blank.jpg'), finish(blank.copy()), [cv2.IMWRITE_JPEG_QUALITY, 86])
+cv2.imwrite(os.path.join(OUT,'lantern_blank.webp'), finish(blank.copy()), [cv2.IMWRITE_WEBP_QUALITY, 82])
 
 # front: flyer painting warped onto the cylinder so it reads correctly face-on
 tex = blank.copy()
@@ -76,12 +76,12 @@ plantw = cv2.GaussianBlur(cv2.dilate(plantw, np.ones((15, 15))), (0, 0), 8)
 a = a * (1 - np.clip(plantw * 1.5, 0, 1))
 a = cv2.GaussianBlur(a, (0, 0), 6)[..., None]
 tex = tex * (1 - a) + paint * a
-cv2.imwrite(os.path.join(OUT,'lantern_title.jpg'), finish(tex), [cv2.IMWRITE_JPEG_QUALITY, 86])
+cv2.imwrite(os.path.join(OUT,'lantern_title.webp'), finish(tex), [cv2.IMWRITE_WEBP_QUALITY, 82])
 cv2.imwrite(os.path.join(HERE,'tex_prev.jpg'), cv2.resize(finish(tex.copy()), None, fx=.35, fy=.35))
 print('bg top/mid/bot', bg[0].astype(int), bg[TH // 2].astype(int), bg[-1].astype(int))
 
 # saturation boost applied after generation
-for f in ['lantern_title.jpg','lantern_blank.jpg']:
+for f in ['lantern_title.webp','lantern_blank.webp']:
     p=os.path.join(OUT,f); im=cv2.imread(p); hsv=cv2.cvtColor(im,cv2.COLOR_BGR2HSV).astype(np.float32)
     hsv[...,1]=np.clip(hsv[...,1]*1.45,0,255); hsv[...,2]=np.clip((hsv[...,2]-128)*1.08+128-6,0,255)
-    cv2.imwrite(p,cv2.cvtColor(hsv.astype(np.uint8),cv2.COLOR_HSV2BGR),[cv2.IMWRITE_JPEG_QUALITY,86])
+    cv2.imwrite(p,cv2.cvtColor(hsv.astype(np.uint8),cv2.COLOR_HSV2BGR),[cv2.IMWRITE_WEBP_QUALITY, 82])

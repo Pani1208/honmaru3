@@ -6,7 +6,9 @@
 <title>本丸3 AR</title>
 <meta property="og:title" content="本丸3 | 2027.1.14 早稲田クローバースタジオ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<!-- fonts are requested from the script, cut down to just the characters this page uses (see fontCss) -->
 <style>
 /* VOICE: 祭りの夜、手刷りのチラシ。IDEA: フライヤーの提灯が紙から抜け出して立体になる
    PICTURE: フライヤーの絵柄そのままの立体提灯、ミモザと花びら。COLOUR: ピンク#e43a6e/水色#9fe0d6/朱#b2181e
@@ -22,27 +24,65 @@ button{font:inherit;cursor:pointer;border:0}
 <body>
 
 <style>
-#start{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 26px) 22px calc(env(safe-area-inset-bottom) + 22px)}
+#start{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 22px)}
 #start::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 72% 70% at 50% 48%,transparent 55%,rgba(228,58,110,.55) 80%,var(--pink) 100%)}
 .grain{position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply}
 #start>*{position:relative}
-.tt{width:min(40vw,190px);margin:4px 0 10px;filter:drop-shadow(0 6px 10px rgba(228,58,110,.25));animation:bob 3.2s ease-in-out infinite}
+/* a string of paper lanterns across the top, each swaying on its own */
+.garland{position:absolute!important;top:env(safe-area-inset-top);left:50%;width:390px;margin-left:-195px;height:96px;pointer-events:none}
+.garland path.str{fill:none;stroke:#7a4b5c;stroke-width:1.2}
+.garland line{stroke:#7a4b5c;stroke-width:1.2} .garland .tas{stroke:var(--pink);stroke-width:3;stroke-linecap:round}
+.garland .cap{fill:#6d55c9} .garland .rib{stroke:rgba(122,40,70,.25);stroke-width:1;fill:none}
+.garland ellipse{filter:drop-shadow(0 0 6px rgba(255,170,120,.8))}
+.lt{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.4s ease-in-out var(--d) infinite alternate}
+@keyframes sway{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+/* mimosa puffs drifting down */
+.fall{position:fixed!important;inset:0;pointer-events:none;overflow:hidden}
+.fall i{position:absolute;top:-20px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6a8,#f2c522 60%,#d9a400);opacity:.85;animation:drop linear infinite}
+.fall i:nth-child(3n){width:6px;height:6px} .fall i:nth-child(4n){background:radial-gradient(circle at 35% 35%,#fff,#f7a8c0 60%,#e43a6e);border-radius:60% 0 60% 0}
+@keyframes drop{to{transform:translate(var(--dx),110vh) rotate(540deg)}}
+.tt{width:min(34vw,160px);height:auto;margin:0 0 12px;filter:drop-shadow(0 6px 10px rgba(228,58,110,.25));animation:bob 3.2s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px)}}
-.stamp{border:2.5px solid var(--red);color:var(--red);padding:8px 14px;font-weight:800;line-height:1.45;letter-spacing:.06em;background:rgba(255,255,255,.55);font-size:15px}
-.lead{max-width:22em;text-align:center;margin:16px 0 4px;font-weight:700}
-.go{margin-top:12px;background:var(--pink);color:#fff;font-weight:800;font-size:19px;padding:15px 34px;border-radius:999px;box-shadow:0 6px 0 #a3204b;min-height:44px}
+/* ticket stub: date | venue, perforated */
+.ticket{display:flex;align-items:stretch;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(178,24,30,.18);font-weight:800;
+  -webkit-mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 7px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+.ticket .d{background:var(--red);color:#fff;padding:9px 14px 8px 18px;line-height:1.05;text-align:center;border-right:2px dashed rgba(255,255,255,.7)}
+.ticket .d b{display:block;font-size:26px;letter-spacing:.02em} .ticket .d small{font-size:12px;letter-spacing:.2em}
+.ticket .v{padding:9px 18px 8px 14px;display:flex;flex-direction:column;justify-content:center;font-size:15px;line-height:1.35}
+.ticket .v small{font-size:11px;color:#9a6b7c;letter-spacing:.15em}
+.lead{max-width:22em;text-align:center;margin:18px 0 4px;font-weight:700;font-size:17px}
+.lead em{font-style:normal;color:var(--pink);background:linear-gradient(transparent 62%,rgba(255,216,74,.6) 62%)}
+/* sample of the photo you get */
+.sample{margin:14px 0 2px;display:flex;align-items:center;gap:14px}
+.sample figure{margin:0;transform:rotate(-4deg);box-shadow:0 10px 22px rgba(90,20,45,.28);animation:tilt 5s ease-in-out infinite alternate}
+.sample img{display:block;width:min(34vw,150px);height:auto}
+@keyframes tilt{to{transform:rotate(-1.5deg) translateY(-3px)}}
+.steps{list-style:none;margin:0;padding:0;font-weight:700;font-size:14px;line-height:1.4;counter-reset:s}
+.steps li{counter-increment:s;display:flex;align-items:center;gap:8px;margin:7px 0}
+.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:14px;box-shadow:0 2px 0 #a3204b}
+.go{margin-top:16px;background:var(--pink);color:#fff;font-weight:800;font-size:19px;padding:15px 34px;border-radius:999px;box-shadow:0 6px 0 #a3204b,0 0 0 6px rgba(228,58,110,.15);min-height:44px;position:relative;overflow:hidden}
+.go::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 2.8s ease-in-out infinite}
+.go[disabled]::after{display:none}
+@keyframes shine{0%,55%{left:-40%}100%{left:120%}}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #a3204b}
 .go[disabled]{opacity:.6}
 .go:focus-visible,.chip:focus-visible,.ctl:focus-visible,.b:focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
-.small{font-size:13px;color:#6b4a57;text-align:center;margin:10px 0 0;max-width:24em}
+.small{font-size:13px;color:#6b4a57;text-align:center;margin:12px 0 0;max-width:24em}
 .next{margin-top:18px;width:min(100%,340px);background:#fff;border:2px dashed var(--pink);padding:12px 16px;text-align:center;font-weight:700}
 .next a,.legal a{color:var(--pink)}
 .legal{margin-top:auto;padding-top:18px;font-size:11px;color:#8a6b77;text-align:center;max-width:28em;line-height:1.5}
 </style>
 <section id="start">
-  <img class="tt" src="title.webp" alt="本丸3">
-  <div class="stamp">2027.1.14<br>早稲田クローバースタジオ</div>
-  <p class="lead">フライヤーにカメラを向けると、<br>描かれた提灯が飛び出します。</p>
+  <div class="fall" aria-hidden="true"><i style="left:6%;--dx:40px;animation-duration:11s;animation-delay:-2s"></i><i style="left:18%;--dx:-30px;animation-duration:13s;animation-delay:-7s"></i><i style="left:29%;--dx:25px;animation-duration:10s;animation-delay:-4s"></i><i style="left:41%;--dx:-45px;animation-duration:14s;animation-delay:-9s"></i><i style="left:52%;--dx:35px;animation-duration:12s;animation-delay:-1s"></i><i style="left:63%;--dx:-20px;animation-duration:11s;animation-delay:-6s"></i><i style="left:74%;--dx:30px;animation-duration:13s;animation-delay:-3s"></i><i style="left:85%;--dx:-35px;animation-duration:10s;animation-delay:-8s"></i><i style="left:94%;--dx:20px;animation-duration:12s;animation-delay:-5s"></i><i style="left:12%;--dx:-25px;animation-duration:15s;animation-delay:-11s"></i><i style="left:70%;--dx:45px;animation-duration:14s;animation-delay:-12s"></i><i style="left:47%;--dx:-15px;animation-duration:16s;animation-delay:-13s"></i></div>
+  <svg class="garland" viewBox="0 0 390 96" aria-hidden="true"><path class="str" d="M0 6 Q195 62 390 6"/><g class="lt" style="--d:0.00s;--x:30px"><line x1="30" y1="14" x2="30" y2="24"/><rect x="21" y="24" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="30" cy="41" rx="13" ry="15" fill="#f7b6c8"/><path d="M18 36h24M17 41h26M18 46h24" class="rib"/><rect x="21" y="54" width="18" height="4" rx="1.5" class="cap"/><line x1="30" y1="58" x2="30" y2="66" class="tas"/></g><g class="lt" style="--d:0.37s;--x:85px"><line x1="85" y1="24" x2="85" y2="34"/><rect x="76" y="34" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="85" cy="51" rx="13" ry="15" fill="#bfeee6"/><path d="M73 46h24M72 51h26M73 56h24" class="rib"/><rect x="76" y="64" width="18" height="4" rx="1.5" class="cap"/><line x1="85" y1="68" x2="85" y2="76" class="tas"/></g><g class="lt" style="--d:0.74s;--x:140px"><line x1="140" y1="30" x2="140" y2="40"/><rect x="131" y="40" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="140" cy="57" rx="13" ry="15" fill="#ffd6a0"/><path d="M128 52h24M127 57h26M128 62h24" class="rib"/><rect x="131" y="70" width="18" height="4" rx="1.5" class="cap"/><line x1="140" y1="74" x2="140" y2="82" class="tas"/></g><g class="lt" style="--d:1.11s;--x:195px"><line x1="195" y1="32" x2="195" y2="42"/><rect x="186" y="42" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="195" cy="59" rx="13" ry="15" fill="#f7b6c8"/><path d="M183 54h24M182 59h26M183 64h24" class="rib"/><rect x="186" y="72" width="18" height="4" rx="1.5" class="cap"/><line x1="195" y1="76" x2="195" y2="84" class="tas"/></g><g class="lt" style="--d:1.48s;--x:250px"><line x1="250" y1="30" x2="250" y2="40"/><rect x="241" y="40" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="250" cy="57" rx="13" ry="15" fill="#d8c8ff"/><path d="M238 52h24M237 57h26M238 62h24" class="rib"/><rect x="241" y="70" width="18" height="4" rx="1.5" class="cap"/><line x1="250" y1="74" x2="250" y2="82" class="tas"/></g><g class="lt" style="--d:1.85s;--x:305px"><line x1="305" y1="24" x2="305" y2="34"/><rect x="296" y="34" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="305" cy="51" rx="13" ry="15" fill="#bfeee6"/><path d="M293 46h24M292 51h26M293 56h24" class="rib"/><rect x="296" y="64" width="18" height="4" rx="1.5" class="cap"/><line x1="305" y1="68" x2="305" y2="76" class="tas"/></g><g class="lt" style="--d:2.22s;--x:360px"><line x1="360" y1="14" x2="360" y2="24"/><rect x="351" y="24" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="360" cy="41" rx="13" ry="15" fill="#ffd6a0"/><path d="M348 36h24M347 41h26M348 46h24" class="rib"/><rect x="351" y="54" width="18" height="4" rx="1.5" class="cap"/><line x1="360" y1="58" x2="360" y2="66" class="tas"/></g></svg>
+  <img class="tt" src="title.webp" alt="本丸3" width="200" height="392">
+  <div class="ticket" id="ticket"><div class="d"><b>1.14</b><small>2027 木</small></div><div class="v"><small>VENUE</small>早稲田クローバースタジオ</div></div>
+  <p class="lead">フライヤーにカメラを向けると、<br>描かれた<em>提灯が飛び出します</em>。</p>
+  <div class="sample">
+    <figure><img src="sample.webp" alt="撮影した写真の例" width="150" height="200"></figure>
+    <ol class="steps"><li>フライヤーを映す</li><li>提灯の文字を<br>ユニットに変える</li><li>撮ってXに投稿</li></ol>
+  </div>
   <button class="go" id="goBtn" disabled>読み込み中…</button>
   <div id="pcOnly" hidden><p class="lead">このページはスマホ専用です。<br>スマホのカメラで読み込んでください。</p><img src="qr.png" alt="このページのQRコード" width="200" height="200" style="display:block;margin:6px auto 0;border:6px solid #fff"></div>
   <p class="small">カメラの許可を求められたら「許可」を押してください。XやLINEの中で開いた場合は、SafariかChromeで開き直してください。</p>
@@ -172,6 +212,8 @@ function nextHTML(){
   if(!n.title&&!n.date) return `次回の本丸は決まり次第お知らせします${org}`;
   return `次回 ${esc(n.title)}<br>${esc(n.date)}${n.url?`<br><a href="${esc(n.url)}">予約はこちら</a>`:''}${org}`;
 }
+{const [y,m,d]=CONFIG.date.split('.').map(Number), wd='日月火水木金土'[new Date(y,m-1,d).getDay()];
+  $('#ticket').innerHTML=`<div class="d"><b>${m}.${d}</b><small>${y} ${wd}</small></div><div class="v"><small>VENUE</small>${esc(CONFIG.venue)}</div>`}
 $('#nextBox').innerHTML=nextHTML(); $('#nextCard').innerHTML=`<h2>次回の本丸</h2>${nextHTML()}`;
 $('#nextBtn').addEventListener('click',()=>{$('#nextSheet').hidden=false});
 $('#nextClose').addEventListener('click',()=>{$('#nextSheet').hidden=true});
@@ -187,11 +229,20 @@ $('#chips').addEventListener('click',e=>{
 
 // ---------- assets ----------
 const loadImg = src => new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
-const assets = Promise.all(['lantern_title.jpg','lantern_blank.jpg','hole.webp'].map(loadImg));
-const fontsReady = Promise.all([
+const assets = Promise.all(['lantern_title.webp','lantern_blank.webp','hole.webp'].map(loadImg));
+// Japanese fonts are big: ask Google Fonts for only the characters on this page (text= subset), a few KB instead of ~1MB.
+// The list is taken from the page itself, so names added to CONFIG are covered automatically.
+function fontLink(family,text){ return new Promise(res=>{ const l=document.createElement('link'); l.rel='stylesheet';
+  l.href=`https://fonts.googleapis.com/css2?family=${family}&display=swap&text=${encodeURIComponent(text)}`; l.onload=l.onerror=res; document.head.appendChild(l) }) }
+const pageChars=[...new Set(document.documentElement.innerHTML+'&<>　')].filter(c=>c>' '&&c!=='\u007f').join('');
+const fontCss=Promise.all([
+  fontLink('Shippori+Mincho+B1:wght@700;800',pageChars),
+  fontLink('Yuji+Syuku',[...new Set(CONFIG.live+CONFIG.units.map(u=>u.name).join('')+'本丸3')].join(''))
+]);
+const fontsReady = fontCss.then(()=>Promise.all([
   document.fonts.load('800 40px "Shippori Mincho B1"', CONFIG.date+CONFIG.venue+CONFIG.live),
   document.fonts.load('40px "Yuji Syuku"', CONFIG.live+CONFIG.units.map(u=>u.name).join(''))
-]).catch(()=>{});
+])).catch(()=>{});
 
 // ---------- lantern ----------
 // model units: body spans y -1.25..1.25 (radius R), caps CAPH tall, cord loop CORD above the top cap.
@@ -295,6 +346,7 @@ varying vec2 vUv; varying vec3 vLocal; varying vec3 vN; varying vec3 vView; vary
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec3 tex=texture2D(uMap,vUv).rgb;
+  tex*=1.+(hash(floor(vUv*vec2(2048.,1024.)))-.5)*.07;   // paper grain (kept out of the texture files)
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;
   vec3 V=normalize(-vView);
   vec3 toB=vBulb-vView; vec3 L=normalize(toB);
@@ -597,7 +649,7 @@ void main(){
   if(a<.004) discard;
   gl_FragColor=vec4(c/max(a,.001),clamp(a,0.,1.));
 }`;
-let title, tapTitle;
+let title, tapTitle, crown, crownP=0;
 function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
   const W=1024, H=640, mk=()=>{const c=document.createElement('canvas'); c.width=W; c.height=H; return c};
   const a=mk(), ax=a.getContext('2d');
@@ -628,6 +680,20 @@ function buildTitle(){
   // the same brushed card, smaller, under the lantern: shown when the lantern is tapped while a name is chosen
   tapTitle=new T.Mesh(title.geometry,title.material.clone()); tapTitle.material.uniforms.uTime=U.time;
   tapTitle.renderOrder=31; tapTitle.frustumCulled=false; tapTitle.visible=false; anchor.add(tapTitle);
+  // 「本丸3」 floating over the lantern while it carries a unit's name (so every unit photo still says 本丸3)
+  crown=new T.Mesh(title.geometry,title.material.clone()); const cu=crown.material.uniforms; cu.uTime=U.time; cu.uMap.value=titleTex(CONFIG.live,'');
+  crown.renderOrder=29; crown.frustumCulled=false; crown.visible=false; anchor.add(crown);
+}
+const CROWN_Y=.42, CROWN_S=.62;
+function stepCrown(dt,now,on){
+  crownP=clamp01(crownP+dt*(on?1.25:-1.8));
+  crown.visible=crownP>0; if(!crown.visible) return;
+  const u=crown.material.uniforms;
+  if(on){u.uIn.value=ease(crownP); u.uOut.value=0} else {u.uIn.value=1; u.uOut.value=1-crownP}
+  const cyc=(now%4.5)/4.5; u.uShine.value=-.4+1.9*clamp01((cyc-.1)/.25);   // a light sweep every few seconds
+  crown.position.set(FLY.lantern.x+sw.z*.02, CROWN_Y+.012*Math.sin(now*1.3), .14+.04*ease(crownP));
+  crown.scale.setScalar(CROWN_S*(1.08-.08*ease(crownP)));
+  crown.rotation.set(-.12,0,Math.sin(now*.9)*.012);
 }
 // tap card: brushed in under the lantern (clear of its lettering), holds, then burns away into sparks
 const TAP_Y=-.54, TAP_S=.72, TAP_D=2.1;
@@ -720,7 +786,7 @@ function buildScene(){
   petals.frustumCulled=false; petals.userData.p=Array.from({length:40},()=>({life:1,max:1,dead:true})); anchor.add(petals);
   buildFlora(); buildTitle();
   setLabel();
-  if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body,flora,tapTitle};
+  if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body,flora,tapTitle,crown};
 }
 
 // ---------- particles ----------
@@ -834,6 +900,7 @@ function animate(){
   else stepTitle(tt);
   let tp=now-tapT0; if(devtest&&window.__tp!=null) tp=window.__tp;
   stepTapTitle(tp); if(!tapBurst&&tp>TAP_D-.15){tapBurst=true; burst('tapTitle')}
+  stepCrown(dt,now,label>=0&&!pendingLabel&&ut>TD+.4&&tt>TD+1.6);
   if(!bursts.title&&tt>TD-.15){bursts.title=1; burst('title')}
   let t=tt-TD+(freeMode?.75:0);
   if(!bursts.hole&&t>.45&&paper){bursts.hole=1; burst('hole')}
@@ -981,7 +1048,10 @@ function lanternOnScreen(){
   const c=new THREE.Vector3(), top=new THREE.Vector3(0,1.25,0);
   body.getWorldPosition(c); body.localToWorld(top); c.project(camera); top.project(camera);
   if(c.z>1) return null;
-  return {x:(c.x+1)/2, y:(1-c.y)/2, r:Math.hypot((top.x-c.x)/2*cv.width/cv.height,(top.y-c.y)/2)};
+  const L={x:(c.x+1)/2, y:(1-c.y)/2, r:Math.hypot((top.x-c.x)/2*cv.width/cv.height,(top.y-c.y)/2)};
+  // the floating 本丸3: keep its top edge inside the photo
+  if(crown&&crown.visible&&crownP>.5){ const k=new THREE.Vector3(0,.3,0); crown.localToWorld(k); k.project(camera); if(k.z<1) L.top=(1-k.y)/2 }
+  return L;
 }
 // light bleeding around the lantern, only in the saved photo (too heavy to run live on phones)
 function addGlow(x,OW,OH,L){
@@ -1028,6 +1098,30 @@ function filmGrade(x,w,h){
 function spaced(x,txt,px,py,sp){ // letter-spaced text (canvas letterSpacing is not everywhere yet)
   let cx=px; for(const ch of txt){x.fillText(ch,cx,py); cx+=x.measureText(ch).width+sp} return cx;
 }
+// orange seven-segment date burnt into the corner, like a 90s compact film camera ('27 1 14)
+function dateStamp(p,PW,PH,d){
+  const S={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'};
+  const txt=`'${String(d.getFullYear()).slice(2)} ${d.getMonth()+1} ${d.getDate()}`;
+  const h=34, w=18, t=4.2, gap=9, sk=.12;
+  let width=0; for(const ch of txt) width+=ch===' '?w*.7:ch==="'"?8:w+gap;
+  let x0=PW-38-width; const y0=PH-34-h;
+  p.save(); p.globalCompositeOperation='screen'; p.lineCap='round';
+  for(const pass of [0,1]){
+    p.shadowColor='rgba(255,110,30,.9)'; p.shadowBlur=pass?3:14;
+    p.strokeStyle=pass?'rgba(255,196,120,.95)':'rgba(255,120,40,.85)'; p.lineWidth=pass?t*.55:t;
+    let x=x0;
+    for(const ch of txt){
+      if(ch===' '){x+=w*.7; continue}
+      if(ch==="'"){p.beginPath(); p.moveTo(x+4,y0); p.lineTo(x+2,y0+8); p.stroke(); x+=8; continue}
+      const sx=y=>x+(h-(y-y0))*sk, L=(a,b,c,e)=>{p.beginPath(); p.moveTo(sx(b)+a,b); p.lineTo(sx(e)+c,e); p.stroke()};
+      const m=y0+h/2;
+      for(const g of S[ch]) ({a:()=>L(2,y0,w-2,y0),b:()=>L(w,y0+2,w,m-2),c:()=>L(w,m+2,w,y0+h-2),d:()=>L(2,y0+h,w-2,y0+h),
+        e:()=>L(0,m+2,0,y0+h-2),f:()=>L(0,y0+2,0,m-2),g:()=>L(2,m,w-2,m)})[g]();
+      x+=w+gap;
+    }
+  }
+  p.restore();
+}
 function compose(img,L,mode){
   const OW=1080, OH=1440, M=54, B=kouban?470:200, PW=OW-2*M, PH=OH-M-B;
   const out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
@@ -1038,6 +1132,8 @@ function compose(img,L,mode){
   const ph=document.createElement('canvas'); ph.width=PW; ph.height=PH; const p=ph.getContext('2d');
   const iw=img.width, ih=img.height; let cw=iw, ch=iw*PH/PW; if(ch>ih){ch=ih;cw=ih*PW/PH}
   let oy=(ih-ch)/2; if(L) oy=Math.min(ih-ch,Math.max(0,L.y*ih-ch*.46));
+  if(L&&L.top!=null){ // frame 本丸3 and the lantern together: centre the pair, or keep 本丸3's top if they do not both fit
+    const t=L.top*ih-ch*.05, bt=(L.y+L.r*1.1)*ih; oy=bt-t<=ch?(t+bt)/2-ch/2:t; oy=Math.min(ih-ch,Math.max(0,oy)); }
   let ox=(iw-cw)/2; if(L) ox=Math.min(iw-cw,Math.max(0,L.x*iw-cw*.5));
   p.drawImage(img,ox,oy,cw,ch,0,0,PW,PH);
   if(L) addGlow(p,PW,PH,{x:(L.x*iw-ox)/cw, y:(L.y*ih-oy)/ch, r:L.r*ih/ch});
@@ -1051,6 +1147,7 @@ function compose(img,L,mode){
   // vignette and grain
   g=p.createRadialGradient(PW/2,PH*.45,PH*.35,PW/2,PH*.5,PH*.8); g.addColorStop(0,'rgba(20,8,14,0)'); g.addColorStop(1,'rgba(20,8,14,.45)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
   p.save(); p.globalAlpha=.2; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
+  dateStamp(p,PW,PH,shotTime||new Date());
   x.drawImage(ph,M,M);
   x.fillStyle='rgba(0,0,0,.08)'; x.fillRect(M,M+PH,PW,2); // print edge
 
