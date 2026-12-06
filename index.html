@@ -42,7 +42,7 @@ button{font:inherit;cursor:pointer;border:0}
 <section id="start">
   <img class="tt" src="title.webp" alt="本丸3">
   <div class="stamp">2027.1.14<br>早稲田クローバースタジオ</div>
-  <p class="lead">フライヤーにカメラを向けると、<br>描かれた提灯が飛び出します。</p>
+  <p class="lead">フライヤーにカメラを向けると、<br>描かれた提灯が飛び出します。<br><span style="font-size:14px">撮った写真に、よかった組の丸をつけて投稿できます。</span></p>
   <button class="go" id="goBtn" disabled>読み込み中…</button>
   <div id="pcOnly" hidden><p class="lead">このページはスマホ専用です。<br>スマホのカメラで読み込んでください。</p><img src="qr.png" alt="このページのQRコード" width="200" height="200" style="display:block;margin:6px auto 0;border:6px solid #fff"></div>
   <p class="small">カメラの許可を求められたら「許可」を押してください。XやLINEの中で開いた場合は、SafariかChromeで開き直してください。</p>
@@ -93,7 +93,16 @@ button{font:inherit;cursor:pointer;border:0}
 
 <style>
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(20,6,12,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px);gap:12px}
-#shot{max-width:100%;max-height:62vh;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-touch-callout:default}
+.shotsheet{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(20,6,12,.96);padding-bottom:0}
+.shotsheet .btns{position:sticky;bottom:0;width:calc(100% + 36px);padding:12px 18px calc(env(safe-area-inset-bottom) + 12px);background:#1a0810;box-shadow:0 -10px 16px rgba(26,8,16,.9)}
+.pick{width:min(100%,420px)}
+.pl{display:block;color:#fff;font-size:13px;font-weight:700;margin:4px 2px 6px}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.picks .chip{font-size:14px;padding:8px 12px;min-height:40px}
+.picks .chip[aria-pressed=true]{background:#fff;color:#cd1834;box-shadow:inset 0 0 0 3px #cd1834}
+#comment{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:0;background:#fff;color:var(--ink)}
+.tag{color:#ffd1de;font-size:13px;font-weight:700}
+#shot{max-width:100%;max-height:52vh;flex:none;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-touch-callout:default}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .b{min-height:46px;padding:11px 20px;border-radius:999px;font-weight:800;font-size:16px;background:#fff;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
 .b.x{background:#000;color:#fff}
@@ -102,14 +111,21 @@ button{font:inherit;cursor:pointer;border:0}
 .card h2{margin:0 0 8px;font-size:22px;color:var(--pink)}
 .card a{color:var(--pink)}
 </style>
-<div class="sheet" id="shotSheet" hidden>
+<div class="sheet shotsheet" id="shotSheet" hidden>
   <img id="shot" alt="撮影した画像">
+  <div class="pick">
+    <div class="pl" id="pickLbl">よかったユニットに丸をつける（いくつでも）</div>
+    <div class="picks" id="picks"></div>
+    <label class="pl" for="comment">ひとこと感想（なくてもOK・画像に入ります）</label>
+    <input id="comment" maxlength="24" placeholder="例：全組おもしろかった！" autocomplete="off" enterkeyhint="done">
+  </div>
   <p id="shareNote">画像を長押しでも保存できます。</p>
   <div class="btns">
     <button class="b x" id="postBtn">Xに投稿する</button>
     <a class="b" id="saveBtn" download="honmaru3.jpg">保存</a>
     <button class="b" id="retakeBtn">撮り直す</button>
   </div>
+  <a class="tag" id="tagLink" target="_blank" rel="noopener"></a>
 </div>
 <div class="sheet" id="nextSheet" hidden>
   <div class="card" id="nextCard"></div>
@@ -147,7 +163,7 @@ const FLY = { lantern:{x:.028, y:.0075, tilt:10*Math.PI/180, height:.909, show:.
 
 const $ = s => document.querySelector(s);
 const mobile=/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
-const devtest=location.hash==='#devtest';  // PC test with a fake camera (see _dev/README.md)
+const devtest=location.hash.startsWith('#devtest');  // PC test with a fake camera (see _dev/README.md)
 if(!mobile&&!devtest){ $('#goBtn').hidden=true; $('#pcOnly').hidden=false; }  // phones only
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -748,56 +764,122 @@ function addGlow(x,OW,OH,L){
   g.addColorStop(0,'rgba(255,190,130,.14)'); g.addColorStop(1,'rgba(255,150,120,0)'); x.globalAlpha=1; x.fillStyle=g; x.fillRect(0,0,OW,OH);
   x.restore();
 }
-function compose(img,L){
-  const OW=1080, OH=1350, out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
-  // centre-crop the screenshot to 4:5
+// ---- the photo is made like the survey sheet people already post: title, line-up, circled favourites, a comment, a stamp ----
+// before the show day it says 行きます (a preview post that helps sell the show); from the day on it says 来場
+const EVENT=(()=>{const [y,m,d]=CONFIG.date.split('.').map(Number);return {y,m,d}})();
+function shotMode(){
+  if(devtest&&/pre/.test(location.hash)) return 'pre'; if(devtest&&/day/.test(location.hash)) return 'day';
+  const n=new Date(), ev=new Date(EVENT.y,EVENT.m-1,EVENT.d), today=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  return today<ev?'pre':today.getTime()===ev.getTime()?'day':'after';
+}
+const picks=new Set(); let shotImg=null, shotL=null, shotBlob=null, shotTime=null;
+const MINCHO='"Shippori Mincho B1","Hiragino Mincho ProN",serif', BRUSH='"Yuji Syuku","Shippori Mincho B1",serif';
+function wobblyCircle(x,cx,cy,rx,ry,seed){ // a red-pen circle drawn by hand
+  x.save(); x.strokeStyle='rgba(205,24,52,.9)'; x.lineWidth=5; x.lineCap='round'; x.beginPath();
+  const turns=1.12, N=60, a0=seed*6.28;
+  for(let i=0;i<=N;i++){const t=i/N, a=a0+t*turns*Math.PI*2, w=1+.06*Math.sin(t*9+seed*20)+.04*t;
+    const px=cx+Math.cos(a)*rx*w, py=cy+Math.sin(a)*ry*w; i?x.lineTo(px,py):x.moveTo(px,py)}
+  x.stroke(); x.restore();
+}
+function fitText(x,txt,font,size,maxW){let s=size; do{x.font=`${font.w} ${s}px ${font.f}`; if(x.measureText(txt).width<=maxW) break; s-=1}while(s>12); return s}
+function compose(img,L,mode,comment){
+  const OW=1080, OH=1440, out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
+  // photo, full bleed, with the lantern placed in the upper part so the sheet does not cover it
   const iw=img.width, ih=img.height; let cw=iw, ch=iw*OH/OW; if(ch>ih){ch=ih;cw=ih*OW/OH}
-  x.drawImage(img,(iw-cw)/2,(ih-ch)/2,cw,ch,0,0,OW,OH);
-  if(L){ // canvas coords -> crop coords
-    const ox=(iw-cw)/2/iw, oy=(ih-ch)/2/ih;
-    addGlow(x,OW,OH,{x:(L.x-ox)*iw/cw, y:(L.y-oy)*ih/ch, r:L.r*ih/ch});
-  }
-  const vg=x.createRadialGradient(OW/2,OH/2,OH*.38,OW/2,OH/2,OH*.72);vg.addColorStop(0,'rgba(228,58,110,0)');vg.addColorStop(.7,'rgba(228,58,110,.35)');vg.addColorStop(1,'rgba(228,58,110,.95)');
+  let oy=(ih-ch)/2; if(L) oy=Math.min(ih-ch,Math.max(0,L.y*ih-ch*.37));
+  const ox=(iw-cw)/2;
+  x.drawImage(img,ox,oy,cw,ch,0,0,OW,OH);
+  if(L) addGlow(x,OW,OH,{x:(L.x*iw-ox)/cw, y:(L.y*ih-oy)/ch, r:L.r*ih/ch});
+  const vg=x.createRadialGradient(OW/2,OH*.4,OH*.36,OW/2,OH*.45,OH*.75);vg.addColorStop(0,'rgba(228,58,110,0)');vg.addColorStop(.7,'rgba(228,58,110,.3)');vg.addColorStop(1,'rgba(228,58,110,.9)');
   x.fillStyle=vg;x.fillRect(0,0,OW,OH);
-  const b=26; x.fillStyle='#e43a6e'; x.fillRect(0,0,OW,b);x.fillRect(0,OH-b,OW,b);x.fillRect(0,0,b,OH);x.fillRect(OW-b,0,b,OH);
-  x.save();x.globalAlpha=.16;x.globalCompositeOperation='overlay';for(let yy=0;yy<OH;yy+=160)for(let xx=0;xx<OW;xx+=160)x.drawImage(gC,xx,yy);x.restore();
-  const lines=[CONFIG.live,CONFIG.date,CONFIG.venue];
-  x.font='800 44px "Shippori Mincho B1",serif'; x.textBaseline='top';
-  const lw=Math.max(...lines.map(l=>x.measureText(l).width))+48, lh=58, bh=lines.length*lh+30, bx=56, by=OH-56-bh;
-  x.fillStyle='rgba(255,255,255,.8)'; x.fillRect(bx,by,lw,bh); x.strokeStyle='#b2181e'; x.lineWidth=5; x.strokeRect(bx,by,lw,bh);
-  x.fillStyle='#b2181e'; lines.forEach((l,i)=>{x.font=(i===0?'800 50px':'800 40px')+' "Shippori Mincho B1",serif'; x.fillText(l,bx+24,by+18+i*lh)});
-  x.save(); x.translate(OW-160,170); x.rotate(-.18);
-  x.strokeStyle='#b2181e'; x.fillStyle='rgba(255,255,255,.55)'; x.lineWidth=8; x.beginPath(); x.arc(0,0,98,0,Math.PI*2); x.fill(); x.stroke();
-  x.lineWidth=3; x.beginPath(); x.arc(0,0,84,0,Math.PI*2); x.stroke();
+  const b=24; x.fillStyle='#e43a6e'; x.fillRect(0,0,OW,b);x.fillRect(0,OH-b,OW,b);x.fillRect(0,0,b,OH);x.fillRect(OW-b,0,b,OH);
+
+  // the sheet
+  const units=CONFIG.units, rows=Math.ceil(units.length/2), rh=56, pad=34;
+  const SW=OW-120, SH=150+rows*rh+(comment?92:28)+pad, sx=60, sy=OH-56-SH;
+  x.save(); x.translate(sx+SW/2,sy+SH/2); x.rotate(-.012); x.translate(-SW/2,-SH/2);
+  x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=24; x.shadowOffsetY=8; x.fillStyle='#fdfbf8'; x.fillRect(0,0,SW,SH); x.shadowColor='transparent';
+  x.save(); x.globalAlpha=.1; x.globalCompositeOperation='multiply'; for(let yy=0;yy<SH;yy+=160)for(let xx=0;xx<SW;xx+=160)x.drawImage(gC,xx,yy); x.restore();
+  x.fillStyle='#2a1420'; x.textBaseline='alphabetic'; x.textAlign='center';
+  x.font=`800 58px ${MINCHO}`; x.fillText(`『${CONFIG.live}』`,SW/2,pad+52);
+  x.font=`700 24px ${MINCHO}`; x.fillText(`${CONFIG.date}　${CONFIG.venue}`,SW/2,pad+90);
+  x.font=`700 19px ${MINCHO}`; x.fillStyle='#6b4a57';
+  x.fillText(mode==='pre'?'楽しみなユニットに丸をつけました':'本日はご来場いただきありがとうございました',SW/2,pad+118);
+  // line-up table, two columns
+  const tx=pad, ty=pad+134, colW=(SW-2*pad)/2;
+  x.fillStyle='#2a1420'; x.fillRect(tx,ty-6,SW-2*pad,5);
+  units.forEach((u,i)=>{
+    const c=i<rows?0:1, r=i<rows?i:i-rows, cx0=tx+c*colW, cy0=ty+r*rh;
+    if(r%2===1){x.fillStyle='rgba(42,20,32,.06)'; x.fillRect(cx0,cy0,colW,rh)}
+    x.strokeStyle='rgba(42,20,32,.35)'; x.lineWidth=1.5; x.strokeRect(cx0,cy0,colW,rh);
+    x.fillStyle='#2a1420'; x.textAlign='center'; x.textBaseline='middle';
+    const s=fitText(x,u.name,{w:800,f:MINCHO},30,colW-70); x.fillText(u.name,cx0+colW/2,cy0+rh/2+1);
+    if(picks.has(i)){const tw=x.measureText(u.name).width; wobblyCircle(x,cx0+colW/2,cy0+rh/2,tw/2+22,rh/2-4,(i*.37)%1)}
+  });
+  const tb=ty+rows*rh; x.fillStyle='#2a1420'; x.fillRect(tx,tb+1,SW-2*pad,5);
+  if(comment){ // handwritten comment in red pen
+    x.textAlign='left'; x.textBaseline='middle'; x.fillStyle='#6b4a57'; x.font=`700 20px ${MINCHO}`; x.fillText('ひとこと',tx,tb+50);
+    x.fillStyle='rgba(205,24,52,.92)'; fitText(x,comment,{w:400,f:BRUSH},40,SW-2*pad-110); x.fillText(comment,tx+100,tb+52);
+    x.strokeStyle='rgba(42,20,32,.3)'; x.setLineDash([6,6]); x.beginPath(); x.moveTo(tx+96,tb+78); x.lineTo(SW-pad,tb+78); x.stroke(); x.setLineDash([]);
+  }
+  x.restore();
+
+  // stamp
+  const t=shotTime||new Date(), dayTxt=`${String(EVENT.y).slice(2)}.${EVENT.m}.${EVENT.d}`;
+  const big=mode==='pre'?'行きます':'来場', small=mode==='day'?`${EVENT.m}.${EVENT.d} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`:dayTxt;
+  x.save(); x.translate(OW-170,180); x.rotate(-.18); x.globalAlpha=.92;
+  x.strokeStyle='#b2181e'; x.fillStyle='rgba(255,255,255,.6)'; x.lineWidth=8; x.beginPath(); x.arc(0,0,104,0,Math.PI*2); x.fill(); x.stroke();
+  x.lineWidth=3; x.beginPath(); x.arc(0,0,89,0,Math.PI*2); x.stroke();
   x.fillStyle='#b2181e'; x.textAlign='center'; x.textBaseline='middle';
-  x.font='800 62px "Shippori Mincho B1",serif'; x.fillText('来場',0,-12);
-  x.font='800 26px "Shippori Mincho B1",serif'; x.fillText(CONFIG.date.replace(/^20/,''),0,44); x.restore();
-  if(CONFIG.organizer){x.font='700 30px "Shippori Mincho B1",serif';x.textAlign='right';x.textBaseline='bottom';x.fillStyle='#fff';x.fillText('@'+CONFIG.organizer,OW-56,OH-56)}
+  x.font=`800 ${big.length>2?44:64}px ${MINCHO}`; x.fillText(big,0,-12);
+  x.font=`800 ${small.length>8?23:26}px ${MINCHO}`; x.fillText(small,0,46); x.restore();
+  if(CONFIG.organizer){x.font=`700 26px ${MINCHO}`;x.textAlign='right';x.textBaseline='top';x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=6;x.fillText('@'+CONFIG.organizer,OW-48,330);x.shadowBlur=0}
   return out;
 }
 function postText(){
-  let t=`${CONFIG.live}に行ってきました！\n`;
-  if(label>=0){const u=CONFIG.units[label]; t+=`${u.name}${u.x?` @${u.x}`:''}\n`}
+  const mode=shotMode(), comment=$('#comment').value.trim(), sel=[...picks].sort((a,b)=>a-b).map(i=>CONFIG.units[i]);
+  let t=mode==='pre'?`${EVENT.m}/${EVENT.d}の${CONFIG.live}に行きます！\n`:`${CONFIG.live}に行ってきました！\n`;
+  if(sel.length) t+=`${mode==='pre'?'楽しみ':'よかった'}→${sel.map(u=>u.x?`${u.name}(@${u.x})`:u.name).join('・')}\n`;
+  if(comment) t+=`「${comment}」\n`;
   t+=`#${CONFIG.hashtag}`; if(CONFIG.organizer) t+=` @${CONFIG.organizer}`; return t;
 }
-let shotBlob=null;
+let renderTimer=0;
+function renderShot(){
+  if(!shotImg) return;
+  compose(shotImg,shotL,shotMode(),$('#comment').value.trim()).toBlob(b=>{shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b);
+    $('#shot').src=shotURL; $('#saveBtn').href=shotURL;},'image/jpeg',.92);
+}
+function renderPicks(){
+  const pre=shotMode()==='pre';
+  $('#pickLbl').textContent=pre?'楽しみなユニットに丸をつける（いくつでも）':'よかったユニットに丸をつける（いくつでも）';
+  $('#picks').innerHTML=CONFIG.units.map((u,i)=>`<button class="chip" data-i="${i}" aria-pressed="${picks.has(i)}">${esc(u.name)}</button>`).join('');
+}
+$('#picks').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; const i=+b.dataset.i;
+  picks.has(i)?picks.delete(i):picks.add(i); b.setAttribute('aria-pressed',String(picks.has(i))); renderShot();});
+$('#comment').addEventListener('input',()=>{clearTimeout(renderTimer); renderTimer=setTimeout(renderShot,250)});
+$('#tagLink').href='https://x.com/search?q='+encodeURIComponent('#'+CONFIG.hashtag)+'&f=live';
+$('#tagLink').textContent=`#${CONFIG.hashtag} のみんなの投稿を見る`;
 $('#shoot').addEventListener('click',async()=>{
   try{
-    const L=lanternOnScreen();
+    shotL=lanternOnScreen(); shotTime=new Date();
     const b64=await XR8.CanvasScreenshot.takeScreenshot();
-    const img=await loadImg('data:image/jpeg;base64,'+b64);
-    compose(img,L).toBlob(b=>{shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b);
-      $('#shot').src=shotURL; $('#saveBtn').href=shotURL; $('#shotSheet').hidden=false;},'image/jpeg',.92);
+    shotImg=await loadImg('data:image/jpeg;base64,'+b64);
+    if(label>=0&&!picks.size) picks.add(label);   // the name on the lantern starts circled
+    renderPicks(); renderShot(); $('#shareNote').textContent='画像を長押しでも保存できます。'; $('#shotSheet').hidden=false; $('#shotSheet').scrollTop=0;
   }catch(err){ console.error(err); }
 });
 $('#retakeBtn').addEventListener('click',()=>{$('#shotSheet').hidden=true});
 $('#postBtn').addEventListener('click',async()=>{
+  const text=postText();
+  // X sometimes drops the text when an image is shared to it, so the text is also put on the clipboard
+  let copied=false; try{ await navigator.clipboard.writeText(text); copied=true; }catch(e){}
   const file=new File([shotBlob],'honmaru3.jpg',{type:'image/jpeg'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{ await navigator.share({files:[file],text:postText()}); return; }catch(e){ if(e.name==='AbortError') return; }
+    if(copied) $('#shareNote').textContent='投稿文をコピーしました。本文が空なら、貼り付けてください。';
+    try{ await navigator.share({files:[file],text}); return; }catch(e){ if(e.name==='AbortError') return; }
   }
   $('#shareNote').textContent='画像を保存してから、開いたXの投稿画面に添付してください。';
-  const u='https://x.com/intent/post?text='+encodeURIComponent(postText()); const w=window.open(u,'_blank'); if(!w) location.href=u;
+  const u='https://x.com/intent/post?text='+encodeURIComponent(text); const w=window.open(u,'_blank'); if(!w) location.href=u;
 });
 }
 </script>
