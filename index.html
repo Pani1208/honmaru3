@@ -594,7 +594,7 @@ void main(){
   if(a<.004) discard;
   gl_FragColor=vec4(c/max(a,.001),clamp(a,0.,1.));
 }`;
-let title;
+let title, tapTitle;
 function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
   const W=1024, H=640, mk=()=>{const c=document.createElement('canvas'); c.width=W; c.height=H; return c};
   const a=mk(), ax=a.getContext('2d');
@@ -622,6 +622,27 @@ function buildTitle(){
   title=new T.Mesh(new T.PlaneGeometry(1.2,.75),new T.ShaderMaterial({uniforms:{uMap:{value:titleTexFor(-1)},uIn:{value:0},uOut:{value:0},uShine:{value:-1},uTime:U.time},
     vertexShader:TITLE_VS,fragmentShader:TITLE_FS,transparent:true,depthTest:false,depthWrite:false}));
   title.renderOrder=30; title.frustumCulled=false; title.visible=false; anchor.add(title);
+  // the same brushed card, smaller, under the lantern: shown when the lantern is tapped while a name is chosen
+  tapTitle=new T.Mesh(title.geometry,title.material.clone()); tapTitle.material.uniforms.uTime=U.time;
+  tapTitle.renderOrder=31; tapTitle.frustumCulled=false; tapTitle.visible=false; anchor.add(tapTitle);
+}
+// tap card: brushed in under the lantern (clear of its lettering), holds, then burns away into sparks
+const TAP_Y=-.5, TAP_S=.5, TAP_D=2.1;
+let tapT0=-10, tapBurst=true;
+function stepTapTitle(ut){
+  const vis=ut>=0&&ut<TAP_D+.7; tapTitle.visible=vis; if(!vis) return;
+  const u=tapTitle.material.uniforms;
+  u.uIn.value=ease(clamp01((ut-.02)/.6)); u.uOut.value=ease(clamp01((ut-(TAP_D-.25))/.7)); u.uShine.value=-.4+1.9*clamp01((ut-.7)/.5);
+  const lift=ease(clamp01(ut/.6));
+  tapTitle.position.set(FLY.lantern.x,TAP_Y,.06+.1*lift+.05*smooth(TAP_D-.3,TAP_D+.6,ut));
+  tapTitle.scale.setScalar(TAP_S*(1.12-.12*ease(clamp01(ut/.7)))*(1+.2*smooth(TAP_D-.25,TAP_D+.7,ut)));
+  tapTitle.rotation.x=-.12*lift;
+}
+function tapName(){
+  if(label<0||!tapTitle) return;
+  const now=performance.now()/1000;
+  if(now-popT<TD+1.6||now-unitT0<TD+.75) return;   // the big title card is still on
+  tapTitle.material.uniforms.uMap.value=titleTexFor(label); tapT0=now; tapBurst=false;
 }
 function stepTitle(tt){
   const vis=tt<TD+.75; title.visible=vis; if(!vis) return;
@@ -696,7 +717,7 @@ function buildScene(){
   petals.frustumCulled=false; petals.userData.p=Array.from({length:40},()=>({life:1,max:1,dead:true})); anchor.add(petals);
   buildFlora(); buildTitle();
   setLabel();
-  if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body,flora};
+  if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body,flora,tapTitle};
 }
 
 // ---------- particles ----------
@@ -764,9 +785,11 @@ function stepParticles(dt,t,live){
 function burst(kind){
   if(kind==='hole'){let n=0; for(const p of sparks.userData.p){ if(n++>45) break; spawnSpark(p,'hole'); p.tw=false }}
   else if(kind==='flowers'){ for(const p of mimosa.userData.p) spawnMimosa(p,true); petals.userData.p.forEach((p,i)=>{ if(i<30) spawnPetal(p,true) }) }
-  else if(kind==='title'){ // the brushed letters scatter into sparks
-    for(const p of sparks.userData.p){ spawnSpark(p,'hole'); p.tw=false; const a=rnd(0,7);
-      p.x=FLY.lantern.x+rnd(-.42,.42); p.y=FLY.lantern.y+.04+rnd(-.14,.18); p.z=.15; p.vx=(p.x-FLY.lantern.x)*rnd(.6,1.6)+Math.cos(a)*.05; p.vy=rnd(-.05,.15); p.vz=rnd(.05,.3); p.max=rnd(.9,1.8); p.size=rnd(.006,.014); p.c=Math.random()<.6?[1,.35,.5]:[1,.8,.5] } }
+  else if(kind==='title'||kind==='tapTitle'){ // the brushed letters scatter into sparks
+    const sm=kind==='tapTitle', cy=sm?TAP_Y+.02:FLY.lantern.y+.04, sx=sm?.2:.42;
+    let n=0;
+    for(const p of sparks.userData.p){ if(sm&&n++>40) break; spawnSpark(p,'hole'); p.tw=false; const a=rnd(0,7);
+      p.x=FLY.lantern.x+rnd(-sx,sx); p.y=cy+rnd(-.14,.18)*(sm?.5:1); p.z=.15; p.vx=(p.x-FLY.lantern.x)*rnd(.6,1.6)+Math.cos(a)*.05; p.vy=rnd(-.05,.15); p.vz=rnd(.05,.3); p.max=rnd(.9,1.8); p.size=rnd(.006,.014); p.c=Math.random()<.6?[1,.35,.5]:[1,.8,.5] } }
   else if(kind==='twinkle'){let n=0; for(const p of sparks.userData.p){ if(!p.dead) continue; if(n++>14) break; spawnSpark(p,'drift'); p.tw=true; p.vy*=2.5 }}
 }
 
@@ -781,13 +804,14 @@ function stepSwing(dt,now,live){
   sw.tvx+=(-kt*sw.tx-ct*sw.tvx-ax*1.1)*dt; sw.tx+=sw.tvx*dt;
 }
 
-function pop(){popT=performance.now()/1000; bursts={}; unitT0=-10; unitBurst=true; Object.keys(sw).forEach(k=>sw[k]=0);
+function pop(){popT=performance.now()/1000; bursts={}; unitT0=-10; unitBurst=true; tapT0=-10; tapBurst=true; Object.keys(sw).forEach(k=>sw[k]=0);
   if(sparks){for(const s of [mimosa,sparks,petals]) for(const p of s.userData.p) p.dead=true}}
 let unitT0=-10, unitBurst=true;
 function spin(){
   if(!anchor||!anchor.visible){ setLabel(); return }
   const now=performance.now()/1000;
   if(now-popT<TD+1.6){ spinT=now; pendingLabel=true; return }   // still in the opening: just turn
+  tapT0=-10; tapBurst=true;
   title.material.uniforms.uMap.value=titleTexFor(label); unitT0=now; unitBurst=false; pendingLabel=true; spinT=-10;
 }
 
@@ -805,6 +829,8 @@ function animate(){
   let ut=now-unitT0; if(devtest&&window.__ut!=null) ut=window.__ut;
   if(ut<TD+.75){ stepTitle(ut); if(!unitBurst&&ut>TD-.15){unitBurst=true; burst('title'); spinT=now} }
   else stepTitle(tt);
+  let tp=now-tapT0; if(devtest&&window.__tp!=null) tp=window.__tp;
+  stepTapTitle(tp); if(!tapBurst&&tp>TAP_D-.15){tapBurst=true; burst('tapTitle')}
   if(!bursts.title&&tt>TD-.15){bursts.title=1; burst('title')}
   let t=tt-TD+(freeMode?.75:0);
   if(!bursts.hole&&t>.45&&paper){bursts.hole=1; burst('hole')}
@@ -915,7 +941,7 @@ cv.addEventListener('pointerup',e=>{
     ray.setFromCamera(ndc,camera);
     const hit=ray.intersectObjects([body,capTop,capBot],false)[0];
     if(hit){ body.getWorldPosition(_c); _c.project(camera); const side=ndc.x<_c.x?1:-1;
-      sw.vz+=side*rnd(.55,.8); sw.vx+=rnd(-.25,.25); burst('twinkle'); }
+      sw.vz+=side*rnd(.55,.8); sw.vx+=rnd(-.25,.25); burst('twinkle'); tapName(); }
   }
   down=null;
 });
