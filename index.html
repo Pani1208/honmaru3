@@ -444,6 +444,123 @@ function petalTex(){return canvasTex(64,128,(x,w,h)=>{const g=x.createLinearGrad
   g.addColorStop(0,'#f5e6c6');g.addColorStop(.3,'#f4a7b8');g.addColorStop(.75,'#e8457a');g.addColorStop(1,'#c22a5c');x.fillStyle=g;x.fillRect(0,0,w,h);
   x.globalAlpha=.25;x.strokeStyle='#fff';for(let i=0;i<6;i++){x.beginPath();x.moveTo(w/2,h);x.quadraticCurveTo(w*(.2+i*.12),h*.5,w*(.3+i*.08),0);x.stroke()}})}
 
+// ---------- flora: the leaves, mimosa and calla lilies of the flyer grow out of the paper in 3D ----------
+// every plant is given in flyer coordinates (+z out of the paper); stems grow along their curve,
+// leaves open from the base up, flowers pop open at the end, then everything sways a little
+const FLORA=[
+  // leafy stems
+  {k:'leafy', d:.00, pts:[[-.34,-.24,0.0],[-.37,-.04,0.128],[-.41,.17,0.272],[-.40,.37,0.416],[-.33,.53,0.528]], leaves:16, ls:0.123, r:.0055},
+  {k:'leafy', d:.08, pts:[[.14,.02,0.0],[.22,.11,0.128],[.31,.22,0.272],[.38,.36,0.4],[.41,.50,0.48]], leaves:16, ls:0.116, r:.006},
+  {k:'leafy', d:.22, pts:[[.30,-.30,0.0],[.37,-.37,0.112],[.43,-.47,0.24],[.45,-.58,0.336]], leaves:9, ls:0.102, r:.0045},
+  {k:'leafy', d:.15, pts:[[-.30,-.30,0.0],[-.39,-.36,0.112],[-.46,-.45,0.24],[-.47,-.57,0.352]], leaves:8, ls:0.109, r:.0045},
+  {k:'leafy', d:.30, pts:[[-.18,-.42,0.0],[-.10,-.47,0.112],[-.03,-.56,0.224],[.0,-.64,0.304]], leaves:6, ls:0.094, r:.005},
+  // mimosa sprays
+  {k:'mimosa', d:.05, pts:[[-.27,.12,0.0],[-.30,.23,0.128],[-.28,.33,0.272],[-.21,.43,0.4]], r:.005, balls:80},
+  {k:'mimosa', d:.12, pts:[[.12,.12,0.0],[.17,.19,0.128],[.23,.25,0.256],[.31,.28,0.368]], r:.005, balls:75},
+  // calla (pink) and anthurium (cream)
+  {k:'calla', d:.10, pts:[[-.31,-.14,0.0],[-.34,-.03,0.112],[-.33,.06,0.24]], r:.0065, h:0.225, col:'pink'},
+  {k:'calla', d:.18, pts:[[.30,-.40,0.0],[.31,-.29,0.128],[.28,-.21,0.24]], r:.0065, h:0.21, col:'cream'},
+];
+let flora=[];
+function leafGeo(){
+  const s=new T.Shape(); s.moveTo(0,0); s.bezierCurveTo(.13,.22,.11,.68,0,1); s.bezierCurveTo(-.11,.68,-.13,.22,0,0);
+  const g=new T.ShapeGeometry(s,10), p=g.attributes.position, uv=g.attributes.uv;
+  for(let i=0;i<p.count;i++){const x=p.getX(i), y=p.getY(i); p.setZ(i,-.22*y*y+.9*Math.abs(x)); uv.setXY(i,x/.26+.5,y)}
+  g.computeVertexNormals(); return g;
+}
+function leafTex(){return canvasTex(64,256,(x,w,h)=>{
+  const g=x.createLinearGradient(0,h,0,0); g.addColorStop(0,'#1d6a46'); g.addColorStop(.55,'#2f9a68'); g.addColorStop(1,'#5cc28c');
+  x.fillStyle=g; x.fillRect(0,0,w,h);
+  const e=x.createLinearGradient(0,0,w,0); e.addColorStop(0,'rgba(20,70,60,.45)'); e.addColorStop(.3,'rgba(20,70,60,0)'); e.addColorStop(.7,'rgba(20,70,60,0)'); e.addColorStop(1,'rgba(20,70,60,.45)');
+  x.fillStyle=e; x.fillRect(0,0,w,h);
+  x.strokeStyle='rgba(225,255,235,.55)'; x.lineWidth=2.5; x.beginPath(); x.moveTo(w/2,h); x.lineTo(w/2,0); x.stroke();
+  x.lineWidth=1; x.strokeStyle='rgba(225,255,235,.25)';
+  for(let y=h*.9;y>h*.08;y-=h*.07){x.beginPath();x.moveTo(w/2,y);x.quadraticCurveTo(w*.3,y-h*.03,w*.08,y-h*.08);x.moveTo(w/2,y);x.quadraticCurveTo(w*.7,y-h*.03,w*.92,y-h*.08);x.stroke()}
+})}
+// a spathe: a sheet wrapped into a funnel with a pointed, curled-back tip; opening faces local +z
+function spatheGeo(h,col){
+  const NU=36, NV=22, wrap=Math.PI*1.72, pos=[], cols=[], idx=[], c=new T.Color();
+  const base=new T.Color('#3f9e6a'), mid=new T.Color(col==='pink'?'#e0547e':'#e9d7a4'), lip=new T.Color(col==='pink'?'#b5133f':'#e0637f');
+  for(let j=0;j<=NV;j++){const v=j/NV;
+    for(let i=0;i<=NU;i++){const u=i/NU, ph=(u-.5)*wrap, back=Math.pow(Math.cos(ph/2),8);
+      let r=.005+.055*Math.pow(v,1.5); r*=1+.35*smooth(.6,1,v)*(1-back);   // the lip flares open
+      const y=v*h*(1+.5*back*smooth(.3,1,v));                              // the back runs up into a point
+      const curl=.04*smooth(.75,1,v)*back;                                 // the tip bends back
+      pos.push(Math.sin(ph)*r, y, -Math.cos(ph)*r-curl*h*2);
+      c.copy(base).lerp(mid,smooth(.0,.25,v)).lerp(lip,smooth(.5,1,v)*(col==='pink'?.9:.45+.3*Math.abs(Math.sin(ph*5))));
+      cols.push(c.r,c.g,c.b);
+    }}
+  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i, b=a+NU+1; idx.push(a,b,a+1, b,b+1,a+1)}
+  const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('color',new T.Float32BufferAttribute(cols,3));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function buildFlora(){
+  const stemM=new T.MeshStandardMaterial({color:0x2e7f56,roughness:.6,emissive:0x061a10});
+  const leafM=new T.MeshStandardMaterial({map:leafTex(),side:T.DoubleSide,roughness:.55,emissive:0x04140c});
+  const spM=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5,emissive:0x0a0406});
+  const lg=leafGeo(), pom=pompomTex(), Z=new T.Vector3(0,0,1);
+  const X=new T.Vector3(), Y=new T.Vector3(), N=new T.Vector3(), M=new T.Matrix4();
+  FLORA.forEach((f,fi)=>{
+    const base=new T.Vector3(...f.pts[0]), g=new T.Group(); g.position.copy(base); anchor.add(g);
+    const curve=new T.CatmullRomCurve3(f.pts.map(p=>new T.Vector3(...p).sub(base)));
+    const TUB=48, RAD=6, sg=new T.TubeGeometry(curve,TUB,f.r,RAD,false);
+    // taper the stem towards its tip
+    const sp=sg.attributes.position; for(let j=0;j<=TUB;j++){const c=curve.getPointAt(j/TUB), s=1-.55*j/TUB;
+      for(let i=0;i<=RAD;i++){const k=j*(RAD+1)+i; sp.setXYZ(k,c.x+(sp.getX(k)-c.x)*s,c.y+(sp.getY(k)-c.y)*s,c.z+(sp.getZ(k)-c.z)*s)}}
+    const stem=new T.Mesh(sg,stemM); stem.frustumCulled=false; g.add(stem);
+    const P={g, f, stem, TUB, RAD, leaves:[], heads:[], balls:null, ph:rnd(0,7)};
+    const frame=(u,ang,out)=>{ // a direction leaving the stem at u, turned ang around it
+      const t=curve.getTangentAt(u), side=new T.Vector3().crossVectors(t,Z).normalize();
+      return t.clone().multiplyScalar(Math.cos(ang)).addScaledVector(side,Math.sin(ang)).addScaledVector(Z,out).normalize();
+    };
+    const orient=(m,dir,twist)=>{Y.copy(dir); X.crossVectors(Y,Z); if(X.lengthSq()<1e-4) X.set(1,0,0); X.normalize(); N.crossVectors(X,Y);
+      M.makeBasis(X,Y,N); m.quaternion.setFromRotationMatrix(M); m.rotateY(twist)};
+    if(f.k==='leafy'){
+      for(let i=0;i<f.leaves;i++){const u=.08+.9*i/f.leaves, sd=i%2?1:-1;
+        const m=new T.Mesh(lg,leafM); m.position.copy(curve.getPointAt(u)); orient(m,frame(u,sd*rnd(.55,.9),rnd(.1,.4)),sd*rnd(.2,.6));
+        m.frustumCulled=false; g.add(m); P.leaves.push({m,u,s:f.ls*(1-.45*u)*rnd(.85,1.15)})}
+    }
+    if(f.k==='mimosa'){
+      // short twigs off the main stem, each ending in a spray of puff balls
+      const pts=pointsSys(f.balls,pom,false,false); g.add(pts); P.balls=pts; let n=0;
+      const twigs=[[.45,-1],[.62,1],[.8,-1],[1,0]];
+      twigs.forEach(([u,sd],ti)=>{
+        const o=curve.getPointAt(Math.min(u,.999)), dir=frame(Math.min(u,.999),sd*.9,.3), end=o.clone().addScaledVector(dir,ti===3?.0:.06);
+        if(ti<3){const tc=new T.LineCurve3(o,end), tg=new T.Mesh(new T.TubeGeometry(tc,4,f.r*.6,5,false),stemM); tg.frustumCulled=false; tg.scale.setScalar(.001); g.add(tg); P.heads.push({m:tg,u,s:1,twig:true})}
+        const cnt=ti===3?f.balls-n:Math.floor(f.balls*.25);
+        for(let i=0;i<cnt&&n<f.balls;i++,n++){const p=pts.userData.p[n], a=rnd(0,7), r=Math.cbrt(Math.random())*.06;
+          Object.assign(p,{x:end.x+Math.cos(a)*r, y:end.y+Math.sin(a)*r*1.1, z:end.z+rnd(-.025,.025), life:.3, max:1, dead:false, seed:rnd(0,7), base:rnd(.018,.03), u:u-.1+rnd(0,.1), size:0});
+          const y=rnd(0,1); p.c=[1,.8+.14*y,.1+.25*y]}
+      });
+      pts.userData.p.forEach(p=>{if(p.base==null) p.dead=true});
+    }
+    if(f.k==='calla'){
+      const head=new T.Group(); head.position.copy(curve.getPointAt(1)); orient(head,frame(1,0,.25),0); g.add(head);
+      head.add(new T.Mesh(spatheGeo(f.h,f.col),spM));
+      const sx=new T.Mesh(new T.CapsuleGeometry(.011,f.h*.5,4,8),new T.MeshStandardMaterial({color:f.col==='pink'?0xf2c230:0xe8457a,roughness:.7,emissive:f.col==='pink'?0x3a2a00:0x300818}));
+      sx.position.set(0,f.h*.38,.012); sx.rotation.x=.18; head.add(sx);
+      head.traverse(o=>o.frustumCulled=false); head.scale.setScalar(.001); P.heads.push({m:head,u:1,s:1});
+    }
+    flora.push(P);
+  });
+}
+function stepFlora(t,now,px){
+  for(const P of flora){
+    const f=clamp01((t-.9-P.f.d)/.75);                 // growth 0..1
+    const stemF=ease(f);
+    P.stem.geometry.setDrawRange(0,Math.ceil(stemF*P.TUB)*P.RAD*6);
+    P.stem.visible=f>0;
+    for(const L of P.leaves){const k=clamp01((stemF-L.u)/.22); L.m.visible=k>0; L.m.scale.setScalar(Math.max(.001,easeBack(k)*L.s))}
+    for(const H of P.heads){const k=clamp01((f-(H.twig?H.u-.15:.7))/(H.twig?.25:.4)); H.m.visible=k>0; H.m.scale.setScalar(Math.max(.001,easeBack(k)*H.s))}
+    if(P.balls){P.balls.material.uniforms.uPx.value=px;
+      for(const p of P.balls.userData.p){ if(p.dead) continue; const k=clamp01((f-p.u)/.3); p.size=p.base*easeBack(k)*(1+.06*Math.sin(now*2+p.seed)); p.life=.3}
+      writePoints(P.balls); P.balls.visible=f>0}
+    // sway from the base, a bit more once grown
+    const a=smooth(.6,1,f);
+    P.g.rotation.set(Math.sin(now*.9+P.ph)*.05*a, Math.sin(now*.7+P.ph*1.3)*.06*a, Math.sin(now*1.1+P.ph*.7)*.03*a);
+  }
+}
+
 function buildScene(){
   T = THREE;
   renderer.outputEncoding = T.sRGBEncoding;
@@ -500,12 +617,13 @@ function buildScene(){
   foldBody(1);
 
   // mimosa puffs, calla petals and floating sparks
-  mimosa=pointsSys(110,pompomTex(),false,true); anchor.add(mimosa);
+  mimosa=pointsSys(170,pompomTex(),false,true); anchor.add(mimosa);
   sparks=pointsSys(70,radial([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.6)'],[1,'rgba(255,255,255,0)']]),true,false); anchor.add(sparks);
-  petals=new T.InstancedMesh(petalGeo(),new T.MeshStandardMaterial({map:petalTex(),side:T.DoubleSide,roughness:.55}),24);
-  petals.frustumCulled=false; petals.userData.p=Array.from({length:24},()=>({life:1,max:1,dead:true})); anchor.add(petals);
+  petals=new T.InstancedMesh(petalGeo(),new T.MeshStandardMaterial({map:petalTex(),side:T.DoubleSide,roughness:.55}),40);
+  petals.frustumCulled=false; petals.userData.p=Array.from({length:40},()=>({life:1,max:1,dead:true})); anchor.add(petals);
+  buildFlora();
   setLabel();
-  if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body};
+  if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body,flora};
 }
 
 // ---------- particles ----------
@@ -513,8 +631,8 @@ const _v=new THREE.Vector3(), _m=new THREE.Matrix4(), _q=new THREE.Quaternion(),
 function spawnMimosa(p,burst){
   const src=FLY.mimosa[Math.random()<.5?0:1], a=rnd(0,7), r=Math.sqrt(Math.random())*.06;
   p.x=src.x+Math.cos(a)*r; p.y=src.y+Math.sin(a)*r*1.3; p.z=.008;
-  const sp=burst?rnd(.1,.3):rnd(.02,.05), b=rnd(0,7);
-  p.vx=Math.cos(b)*sp*.6; p.vy=Math.sin(b)*sp*.5+(burst?.08:.01); p.vz=burst?rnd(.06,.22):rnd(.02,.06);
+  const sp=burst?rnd(.15,.45):rnd(.02,.05), b=rnd(0,7);
+  p.vx=Math.cos(b)*sp*.6; p.vy=Math.sin(b)*sp*.5+(burst?.1:.01); p.vz=burst?rnd(.1,.35):rnd(.02,.06);
   p.size=rnd(.015,.028); p.life=0; p.max=burst?rnd(2.5,4.5):rnd(3,5.5); p.seed=rnd(0,7); p.dead=false;
   const y=rnd(0,1); p.c=[1,.82+.12*y,.12+.25*y];
 }
@@ -531,8 +649,8 @@ function spawnSpark(p,mode){
 function spawnPetal(p,burst){
   const src=FLY.calla[Math.random()<.5?0:1];
   p.x=src.x+rnd(-.03,.03); p.y=src.y+rnd(-.04,.04); p.z=.01;
-  const sp=burst?rnd(.1,.25):rnd(.02,.05), b=rnd(0,7);
-  p.vx=Math.cos(b)*sp*.6; p.vy=Math.sin(b)*sp*.4+(burst?.1:.02); p.vz=burst?rnd(.06,.18):rnd(.02,.05);
+  const sp=burst?rnd(.15,.4):rnd(.02,.05), b=rnd(0,7);
+  p.vx=Math.cos(b)*sp*.6; p.vy=Math.sin(b)*sp*.4+(burst?.12:.02); p.vz=burst?rnd(.1,.3):rnd(.02,.05);
   p.rx=rnd(0,7); p.ry=rnd(0,7); p.rz=rnd(0,7); p.w=rnd(2,4); p.s=rnd(.7,1.15); p.life=0; p.max=burst?rnd(3,5):rnd(4,6); p.seed=rnd(0,7); p.dead=false;
 }
 function writePoints(sys){
@@ -572,7 +690,7 @@ function stepParticles(dt,t,live){
 }
 function burst(kind){
   if(kind==='hole'){let n=0; for(const p of sparks.userData.p){ if(n++>45) break; spawnSpark(p,'hole'); p.tw=false }}
-  else if(kind==='flowers'){ for(const p of mimosa.userData.p) spawnMimosa(p,true); petals.userData.p.forEach((p,i)=>{ if(i<16) spawnPetal(p,true) }) }
+  else if(kind==='flowers'){ for(const p of mimosa.userData.p) spawnMimosa(p,true); petals.userData.p.forEach((p,i)=>{ if(i<30) spawnPetal(p,true) }) }
   else if(kind==='twinkle'){let n=0; for(const p of sparks.userData.p){ if(!p.dead) continue; if(n++>14) break; spawnSpark(p,'drift'); p.tw=true; p.vy*=2.5 }}
 }
 
@@ -646,6 +764,7 @@ function animate(){
 
   renderer.getDrawingBufferSize(_db); const px=_db.y/2*anchor.scale.x;
   mimosa.material.uniforms.uPx.value=px; sparks.material.uniforms.uPx.value=px;
+  stepFlora(t,now,px);
   stepParticles(dt,t,t>1.6);
 }
 
