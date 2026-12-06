@@ -306,19 +306,19 @@ void main(){
   float rib=(1.-smoothstep(0.,.05+w,min(fr,1.-fr)))*.4*clamp(.18/w,.3,1.);
   float fib=texture2D(uFiber,vUv*vec2(3.,1.6)).r;
   float trans=(Ein*1.1+fwd*1.)*(1.-rib)*(.8+.4*fib);
-  vec3 col=tex*vec3(1.,.97,.92)*(.25+trans)*uLight*1.55;
+  vec3 col=tex*vec3(1.,.97,.92)*(.22+trans)*uLight*1.05;
   float rim=1.-max(dot(N,V),0.);
   col*=mix(vec3(1.),vec3(.86,.76,1.),rim*rim);           // edges: longer path through paper, deeper and bluer like the flyer
-  col+=vec3(1.,.84,.62)*fwd*fwd*.4*uLight;               // candle core bleeding through
+  col+=vec3(1.,.84,.62)*fwd*fwd*.18*uLight;               // candle core bleeding through
   col+=tex*uAmb*(.55+.45*max(dot(N,V),0.));              // room light on the outside
   col+=(hash(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.02;  // grain to sit in the camera image
-  col=1.-exp(-col*1.35);
+  col=1.-exp(-col*1.25);
   gl_FragColor=vec4(col,1.);
   #include <encodings_fragment>
 }`;
 const HALO_FS=`
 uniform float uLight; varying vec3 vN;
-void main(){ float i=pow(clamp(-vN.z,0.,1.),2.2); gl_FragColor=vec4(vec3(1.,.66,.42)*i*.12*uLight,1.);
+void main(){ float i=pow(clamp(-vN.z,0.,1.),2.2); gl_FragColor=vec4(vec3(1.,.66,.42)*i*.08*uLight,1.);
   #include <encodings_fragment>
 }`;
 const HALO_VS=`varying vec3 vN; void main(){ vN=normalize(normalMatrix*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -486,14 +486,14 @@ function buildScene(){
   bodyGeo=makeBody();
   body=new T.Mesh(bodyGeo,new T.ShaderMaterial({uniforms:{uMap:{value:null},uFiber:{value:fiberTex()},uLight:U.light,uTime:U.time,uFold:{value:1},uAmb:{value:.16},uR:{value:R},uBulbY:{value:-.1}},
     vertexShader:BODY_VS,fragmentShader:BODY_FS,extensions:{derivatives:true},side:T.DoubleSide}));
-  body.rotation.y=Math.PI; lantern.add(body);
+  body.rotation.y=Math.PI; body.frustumCulled=false; lantern.add(body);
   const capM=capMaterial(), cgeo=capGeo();
   capTop=new T.Mesh(cgeo,capM); lantern.add(capTop);
   capBot=new T.Mesh(cgeo,capM); capBot.scale.y=-1; lantern.add(capBot);
   cord=cordGroup(); cord.position.y=CAPH; capTop.add(cord);
   tasselPivot=new T.Group(); lantern.add(tasselPivot); tassel=tasselGroup(); tasselPivot.add(tassel);
   halo=new T.Mesh(new T.SphereGeometry(1,32,20),new T.ShaderMaterial({uniforms:{uLight:U.light},vertexShader:HALO_VS,fragmentShader:HALO_FS,side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
-  halo.renderOrder=5; lantern.add(halo);
+  halo.renderOrder=5; halo.frustumCulled=false; lantern.add(halo);
   bulb=new T.PointLight(0xffc28a,0,0,2); bulb.position.y=-.1; lantern.add(bulb);
   glowSpr=new T.Sprite(new T.SpriteMaterial({map:radial([[0,'rgba(255,225,190,.7)'],[.3,'rgba(255,170,140,.22)'],[1,'rgba(255,140,170,0)']]),blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0,toneMapped:false}));
   glowSpr.scale.set(.85,1.0,1); glowSpr.renderOrder=6; anchor.add(glowSpr);
@@ -639,7 +639,7 @@ function animate(){
   const out=smooth(.95,1.5,t);
   pool.position.set(_c.x,_c.y-.03,.003); pool.scale.set(.8,.95,1); pool.material.opacity=paper?out*.6*lit:0;
   shadow.position.set(_c.x+.03,_c.y-.06,.002); shadow.scale.set(.5,.82,1); shadow.rotation.z=tilt; shadow.material.opacity=paper?out*.85:0;
-  glowSpr.position.set(_c.x,_c.y,_c.z-.04); glowSpr.material.opacity=Math.min(1,lit)*.45*smooth(.6,1.2,t);
+  glowSpr.position.set(_c.x,_c.y,_c.z-.04); glowSpr.material.opacity=Math.min(1,lit)*.28*smooth(.6,1.2,t);
 
   renderer.getDrawingBufferSize(_db); const px=_db.y/2*anchor.scale.x;
   mimosa.material.uniforms.uPx.value=px; sparks.material.uniforms.uPx.value=px;
@@ -749,19 +749,19 @@ function addGlow(x,OW,OH,L){
   sx.drawImage(x.canvas,0,0,w,h); const d=sx.getImageData(0,0,w,h), p=d.data, ar=OW/OH;
   for(let i=0;i<p.length;i+=4){const px=(i>>2)%w, py=(i>>2)/w|0;
     const dx=(px/w-L.x)*ar, dy=py/h-L.y, m=Math.pow(clamp01(1-Math.hypot(dx,dy*.8)/(L.r*2.1)),1.4);
-    const l=Math.max(p[i],p[i+1],p[i+2])/255, k=Math.pow(clamp01((l-.7)/.3),2)*m;
+    const l=Math.max(p[i],p[i+1],p[i+2])/255, k=Math.pow(clamp01((l-.82)/.18),2)*m*.8;
     p[i]*=k; p[i+1]*=k*.92; p[i+2]*=k*.8}
   sx.putImageData(d,0,0);
   const blur=(src,f)=>{const c=document.createElement('canvas');c.width=Math.max(2,src.width*f|0);c.height=Math.max(2,src.height*f|0);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c};
   const b1=blur(blur(s,.5),.5), b2=blur(b1,.5);
   x.save(); x.globalCompositeOperation='screen'; x.imageSmoothingQuality='high';
-  x.globalAlpha=.4; x.drawImage(blur(s,.5),0,0,OW,OH); x.globalAlpha=.45; x.drawImage(b1,0,0,OW,OH); x.globalAlpha=.5; x.drawImage(b2,0,0,OW,OH);
+  x.globalAlpha=.2; x.drawImage(blur(s,.5),0,0,OW,OH); x.globalAlpha=.25; x.drawImage(b1,0,0,OW,OH); x.globalAlpha=.3; x.drawImage(b2,0,0,OW,OH);
   const g=x.createRadialGradient(L.x*OW,L.y*OH,0,L.x*OW,L.y*OH,L.r*OH*2.6);
-  g.addColorStop(0,'rgba(255,190,130,.14)'); g.addColorStop(1,'rgba(255,150,120,0)'); x.globalAlpha=1; x.fillStyle=g; x.fillRect(0,0,OW,OH);
+  
   x.restore();
 }
-// ---- the photo: an instant-film print. Off-white frame, film colour + grain + light leak, an orange date stamp,
-// small type in the margin (title, date, venue, optional line-up) and a vermilion seal: 行きます before the show, 来場 from the day.
+// ---- the photo: an instant-film print. Off-white frame, film colour + grain + light leak,
+// small type in the margin (title, date, venue, optional line-up).
 const EVENT=(()=>{const [y,m,d]=CONFIG.date.split('.').map(Number);return {y,m,d}})();
 function shotMode(){
   if(devtest&&/pre/.test(location.hash)) return 'pre'; if(devtest&&/day/.test(location.hash)) return 'day';
@@ -775,7 +775,7 @@ const INK='#2b1d22', PAPER='#f5f1ea';
 // film look on the photo pixels: soft S-curve, lifted blacks, warm highlights, teal shadows, a little less saturation
 function filmGrade(x,w,h){
   const d=x.getImageData(0,0,w,h), p=d.data;
-  const lut=new Float32Array(256); for(let i=0;i<256;i++){const v=i/255, s=v*v*(3-2*v); lut[i]=.03+(v*.5+s*.5)*.95}
+  const lut=new Float32Array(256); for(let i=0;i<256;i++){const v=i/255, s=v*v*(3-2*v); let c=v*.6+s*.4; if(c>.7) c=.7+(c-.7)*.72; lut[i]=.025+c*.97}
   for(let i=0;i<p.length;i+=4){
     let r=lut[p[i]], g=lut[p[i+1]], b=lut[p[i+2]];
     const l=.3*r+.59*g+.11*b;
@@ -784,40 +784,6 @@ function filmGrade(x,w,h){
     p[i]=r*255; p[i+1]=g*255; p[i+2]=b*255;
   }
   x.putImageData(d,0,0);
-}
-// seven-segment digits, like the date a disposable camera burns into the corner
-const SEG7={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg'};
-function sevenSeg(x,txt,px,py,h){
-  const w=h*.52, t=h*.12, gap=h*.3;
-  x.save(); x.fillStyle='#ffa043'; x.shadowColor='rgba(255,90,0,.95)'; x.shadowBlur=h*.35; x.globalAlpha=.92;
-  let cx=px;
-  for(const ch of txt){
-    if(ch===' '){cx+=w*.7; continue}
-    if(ch==="'"){x.fillRect(cx,py,t*.8,h*.28); cx+=t*2.2; continue}
-    const on=SEG7[ch]||'', sk=h*.1; // slight italic
-    const seg=(name,x0,y0,x1,y1)=>{ if(!on.includes(name)) return;
-      const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L, nx=-uy*t/2, ny=ux*t/2, e=t*.5;
-      x.beginPath(); x.moveTo(x0,y0); x.lineTo(x0+ux*e+nx,y0+uy*e+ny); x.lineTo(x1-ux*e+nx,y1-uy*e+ny); x.lineTo(x1,y1);
-      x.lineTo(x1-ux*e-nx,y1-uy*e-ny); x.lineTo(x0+ux*e-nx,y0+uy*e-ny); x.closePath(); x.fill() };
-    const X=(fx,fy)=>cx+fx*w+(1-fy)*sk, Y=fy=>py+fy*h, m=t*.35;
-    seg('a',X(0,0)+m,Y(0),X(1,0)-m,Y(0)); seg('g',X(0,.5)+m,Y(.5),X(1,.5)-m,Y(.5)); seg('d',X(0,1)+m,Y(1),X(1,1)-m,Y(1));
-    seg('f',X(0,0),Y(0)+m,X(0,.5),Y(.5)-m); seg('b',X(1,0),Y(0)+m,X(1,.5),Y(.5)-m);
-    seg('e',X(0,.5),Y(.5)+m,X(0,1),Y(1)-m); seg('c',X(1,.5),Y(.5)+m,X(1,1),Y(1)-m);
-    cx+=w+gap;
-  }
-  x.restore(); return cx;
-}
-function seal(x,cx,cy,s,txt){ // vermilion square seal with worn ink
-  const c=document.createElement('canvas'); c.width=c.height=Math.ceil(s*1.2); const k=c.getContext('2d'), o=s*.1;
-  k.fillStyle='#c62a2f'; k.beginPath(); k.roundRect?k.roundRect(o,o,s,s,s*.08):k.rect(o,o,s,s); k.fill();
-  k.globalCompositeOperation='destination-out'; k.fillStyle='#000'; k.textAlign='center'; k.textBaseline='middle';
-  const ch=[...txt], n=ch.length, cols=n>2?2:1, rows=Math.ceil(n/cols), fs=s*(cols>1?.36:.4);
-  k.font=`800 ${fs}px ${MINCHO}`;
-  ch.forEach((t,i)=>{const col=cols-1-Math.floor(i/rows), row=i%rows; // vertical, right column first
-    k.fillText(t,o+s*(cols>1?(col+.5)/cols:.5),o+s*((row+.5)/rows)+fs*.04)});
-  k.lineWidth=s*.035; k.strokeStyle='#000'; k.strokeRect(o+s*.08,o+s*.08,s*.84,s*.84);
-  for(let i=0;i<260;i++){k.globalAlpha=Math.random()*.5; k.beginPath(); k.arc(o+Math.random()*s,o+Math.random()*s,Math.random()*s*.018,0,7); k.fill()}
-  x.save(); x.translate(cx,cy); x.rotate(-.06); x.globalAlpha=.93; x.globalCompositeOperation='multiply'; x.drawImage(c,-c.width/2,-c.height/2); x.restore();
 }
 function spaced(x,txt,px,py,sp){ // letter-spaced text (canvas letterSpacing is not everywhere yet)
   let cx=px; for(const ch of txt){x.fillText(ch,cx,py); cx+=x.measureText(ch).width+sp} return cx;
@@ -838,16 +804,13 @@ function compose(img,L,mode){
   filmGrade(p,PW,PH);
   // light leak from the top corner in the flyer's pink/orange, a faint one bottom right
   p.save(); p.globalCompositeOperation='screen';
-  let g=p.createRadialGradient(-PW*.05,PH*.08,0,-PW*.05,PH*.08,PW*.75); g.addColorStop(0,'rgba(255,120,70,.45)'); g.addColorStop(.45,'rgba(240,80,120,.14)'); g.addColorStop(1,'rgba(240,80,120,0)');
+  let g=p.createRadialGradient(-PW*.05,PH*.08,0,-PW*.05,PH*.08,PW*.75); g.addColorStop(0,'rgba(255,120,70,.35)'); g.addColorStop(.45,'rgba(240,80,120,.1)'); g.addColorStop(1,'rgba(240,80,120,0)');
   p.fillStyle=g; p.fillRect(0,0,PW,PH);
   g=p.createRadialGradient(PW*1.05,PH*.95,0,PW*1.05,PH*.95,PW*.45); g.addColorStop(0,'rgba(255,170,90,.28)'); g.addColorStop(1,'rgba(255,170,90,0)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
   p.restore();
   // vignette and grain
   g=p.createRadialGradient(PW/2,PH*.45,PH*.35,PW/2,PH*.5,PH*.8); g.addColorStop(0,'rgba(20,8,14,0)'); g.addColorStop(1,'rgba(20,8,14,.45)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
   p.save(); p.globalAlpha=.2; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
-  // date burned into the corner: the day the photo was taken
-  const t=shotTime||new Date();
-  sevenSeg(p,`'${String(t.getFullYear()).slice(2)} ${t.getMonth()+1} ${t.getDate()}`,PW-300,PH-78,40);
   x.drawImage(ph,M,M);
   x.fillStyle='rgba(0,0,0,.08)'; x.fillRect(M,M+PH,PW,2); // print edge
 
@@ -860,14 +823,13 @@ function compose(img,L,mode){
   if(kouban){
     x.font=`800 17px ${MINCHO}`; x.fillStyle='#c62a2f'; spaced(x,'出演',M+6,y0+178,4);
     x.font=`700 21px ${MINCHO}`; x.fillStyle='#4a3840';
-    const maxW=PW-190, lh=33; let line='', ly=y0+178, lx=M+56;
+    const maxW=PW-20, lh=33; let line='', ly=y0+178, lx=M+56;
     const names=CONFIG.units.map(u=>u.name);
     names.forEach((n,i)=>{const piece=(line?'　':'')+n;
       if(x.measureText(line+piece).width>maxW-(ly===y0+178?50:0)&&line){x.fillText(line,lx,ly); ly+=lh; lx=M+56; line=n}
       else line+=piece});
     if(line) x.fillText(line,lx,ly);
   }
-  seal(x,OW-M-66,y0+(kouban?100:96),112,mode==='pre'?'行きます':'来場');
   if(CONFIG.organizer){x.font=`700 20px ${MINCHO}`; x.fillStyle='#7d6670'; x.textAlign='right'; x.fillText('@'+CONFIG.organizer,OW-M-4,OH-32)}
   return out;
 }
