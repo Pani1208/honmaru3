@@ -886,7 +886,8 @@ function spin(){
 }
 
 let last=0;
-const _c=new THREE.Vector3(), _db=new THREE.Vector2(), _cam=new THREE.Vector3(); let face=0;
+const _c=new THREE.Vector3(), _db=new THREE.Vector2(), _cam=new THREE.Vector3(), _eye=new THREE.Vector3(); let face=0;
+const los={x:0,y:0};  // line-of-sight slope from the flyer's lantern spot toward the camera (smoothed)
 function animate(){
   const now=performance.now()/1000, dt=Math.min(.05,now-(last||now)); last=now;
   U.time.value=now;
@@ -927,7 +928,13 @@ function animate(){
   const tilt=FLY.lantern.tilt*(1-straight), hh=PIV*K;
   const sc=1-(1-FLY.lantern.show)*straight;
   const grow=freeMode?easeBack(clamp01((now-popT)/.6)):1;
-  pivot.position.set(FLY.lantern.x-Math.sin(FLY.lantern.tilt)*hh, FLY.lantern.y+Math.cos(FLY.lantern.tilt)*hh, paper?z0+(zEnd-z0)*rise:zEnd);
+  // keep the lantern on the line between the camera and the spot it came out of, so from any angle it looks like
+  // it pops straight out of the middle of the flyer (otherwise, seen at a slant, it drifts off to one side)
+  camera.getWorldPosition(_eye); anchor.worldToLocal(_eye);
+  {const ex=_eye.x-FLY.lantern.x, ey=_eye.y-FLY.lantern.y, ez=Math.max(_eye.z,.35), k=Math.min(1,dt*6);
+   los.x+=(Math.max(-1.2,Math.min(1.2,ex/ez))-los.x)*k; los.y+=(Math.max(-1.2,Math.min(1.2,ey/ez))-los.y)*k;}
+  const pz=paper?z0+(zEnd-z0)*rise:zEnd, lz=Math.max(0,pz);
+  pivot.position.set(FLY.lantern.x-Math.sin(FLY.lantern.tilt)*hh+los.x*lz, FLY.lantern.y+Math.cos(FLY.lantern.tilt)*hh+los.y*lz, pz);
   lantern.scale.setScalar(K*sc*Math.max(.001,grow));
   stepSwing(dt,now,smooth(1.2,2.4,t));
   pivot.rotation.set(sw.x, 0, tilt+sw.z);
