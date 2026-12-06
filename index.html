@@ -128,9 +128,10 @@ const CONFIG = {
   organizer: '',                 // 主催のXアカウント（@なし）
   // 出演ユニット（仮）。x にXアカウント（@なし）を入れると投稿に自動で付きます
   units: [
-    {name:'ミラクルST計画', x:''}, {name:'太陽にほえろ！', x:''}, {name:'ガシャ髑髏', x:''},
-    {name:'大都会', x:''}, {name:'電気のバス', x:''}, {name:'ダークドラゴン', x:''},
-    {name:'ヨタバナシ', x:''}
+    {name:'ヨタバナシ', x:''}, {name:'イエローキーパー', x:''}, {name:'洋服の青山テルマ', x:''},
+    {name:'さかなの乱', x:''}, {name:'風見鶏', x:''}, {name:'スマートな着地', x:''},
+    {name:'J.RYOTA', x:''}, {name:'上下する', x:''}, {name:'レースのコース', x:''},
+    {name:'電気のバス', x:''}
   ],
   next: { title:'', date:'', url:'' }  // 次回公演。空なら「決まり次第お知らせ」
 };
@@ -200,9 +201,9 @@ const foldH=f=>.07+.93*f;
 
 function nameArt(txt){
   const ch=[...txt], n=ch.length, cell=200, step=cell*.9, c=document.createElement('canvas');
-  c.width=cell*1.5; c.height=Math.max(3,n)*step+cell*.2; const x=c.getContext('2d');
+  c.width=cell*1.5; c.height=Math.max(4,n)*step+cell*.2; const x=c.getContext('2d');
   x.font=`${cell*.92}px "Yuji Syuku","Shippori Mincho B1",serif`;
-  x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=x.strokeStyle='#e43a6e'; x.lineWidth=cell*.1; x.lineJoin='round';
+  x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=x.strokeStyle='#e43a6e'; x.lineWidth=cell*.04; x.lineJoin='round';
   const off=(c.height-n*step)/2;
   ch.forEach((k,i)=>{x.save();x.translate(c.width/2,off+step*(i+.5));x.scale(1.25,1);
     if('ー-〜～'.includes(k)) x.rotate(Math.PI/2);
