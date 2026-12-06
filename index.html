@@ -24,7 +24,9 @@ button{font:inherit;cursor:pointer;border:0}
 <body>
 
 <style>
-#start{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 22px)}
+#start{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 12px)}
+/* everything below the garland; fitStart() shrinks it (zoom) so the page never needs scrolling */
+.fit{display:flex;flex-direction:column;align-items:center;width:100%;flex:none}
 #start::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 72% 70% at 50% 48%,transparent 55%,rgba(228,58,110,.55) 80%,var(--pink) 100%)}
 .grain{position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply}
 #start>*{position:relative}
@@ -41,7 +43,7 @@ button{font:inherit;cursor:pointer;border:0}
 .fall i{position:absolute;top:-20px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6a8,#f2c522 60%,#d9a400);opacity:.85;animation:drop linear infinite}
 .fall i:nth-child(3n){width:6px;height:6px} .fall i:nth-child(4n){background:radial-gradient(circle at 35% 35%,#fff,#f7a8c0 60%,#e43a6e);border-radius:60% 0 60% 0}
 @keyframes drop{to{transform:translate(var(--dx),110vh) rotate(540deg)}}
-.tt{width:min(34vw,160px);height:auto;margin:0 0 12px;filter:drop-shadow(0 6px 10px rgba(228,58,110,.25));animation:bob 3.2s ease-in-out infinite}
+.tt{height:clamp(96px,22vh,250px);height:clamp(96px,22dvh,250px);width:auto;margin:0 0 10px;filter:drop-shadow(0 6px 10px rgba(228,58,110,.25));animation:bob 3.2s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-8px)}}
 /* ticket stub: date | venue, perforated */
 .ticket{display:flex;align-items:stretch;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(178,24,30,.18);font-weight:800;
@@ -51,31 +53,32 @@ button{font:inherit;cursor:pointer;border:0}
 .ticket .d b{display:block;font-size:26px;letter-spacing:.02em} .ticket .d small{font-size:12px;letter-spacing:.2em}
 .ticket .v{padding:9px 18px 8px 14px;display:flex;flex-direction:column;justify-content:center;font-size:15px;line-height:1.35}
 .ticket .v small{font-size:11px;color:#9a6b7c;letter-spacing:.15em}
-.lead{max-width:22em;text-align:center;margin:18px 0 4px;font-weight:700;font-size:17px}
+.lead{max-width:22em;text-align:center;margin:12px 0 2px;font-weight:700;font-size:16px;line-height:1.55}
 .lead em{font-style:normal;color:var(--pink);background:linear-gradient(transparent 62%,rgba(255,216,74,.6) 62%)}
 /* sample of the photo you get */
-.sample{margin:14px 0 2px;display:flex;align-items:center;gap:14px}
+.sample{margin:8px 0 0;display:flex;align-items:center;gap:14px}
 .sample figure{margin:0;transform:rotate(-4deg);box-shadow:0 10px 22px rgba(90,20,45,.28);animation:tilt 5s ease-in-out infinite alternate}
-.sample img{display:block;width:min(34vw,150px);height:auto}
+.sample img{display:block;height:clamp(110px,21vh,200px);height:clamp(110px,21dvh,200px);width:auto}
 @keyframes tilt{to{transform:rotate(-1.5deg) translateY(-3px)}}
 .steps{list-style:none;margin:0;padding:0;font-weight:700;font-size:14px;line-height:1.4;counter-reset:s}
 .steps li{counter-increment:s;display:flex;align-items:center;gap:8px;margin:7px 0}
 .steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:14px;box-shadow:0 2px 0 #a3204b}
-.go{margin-top:16px;background:var(--pink);color:#fff;font-weight:800;font-size:19px;padding:15px 34px;border-radius:999px;box-shadow:0 6px 0 #a3204b,0 0 0 6px rgba(228,58,110,.15);min-height:44px;position:relative;overflow:hidden}
+.go{margin-top:14px;background:var(--pink);color:#fff;font-weight:800;font-size:19px;padding:13px 34px;border-radius:999px;box-shadow:0 6px 0 #a3204b,0 0 0 6px rgba(228,58,110,.15);min-height:44px;position:relative;overflow:hidden}
 .go::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 2.8s ease-in-out infinite}
 .go[disabled]::after{display:none}
 @keyframes shine{0%,55%{left:-40%}100%{left:120%}}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #a3204b}
 .go[disabled]{opacity:.6}
 .go:focus-visible,.chip:focus-visible,.ctl:focus-visible,.b:focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
-.small{font-size:13px;color:#6b4a57;text-align:center;margin:12px 0 0;max-width:24em}
-.next{margin-top:18px;width:min(100%,340px);background:#fff;border:2px dashed var(--pink);padding:12px 16px;text-align:center;font-weight:700}
+.small{font-size:12px;color:#6b4a57;text-align:center;margin:10px 0 0;max-width:26em;line-height:1.5}
+.next{margin-top:12px;width:min(100%,340px);background:#fff;border:2px dashed var(--pink);padding:8px 14px;text-align:center;font-weight:700}
 .next a,.legal a{color:var(--pink)}
-.legal{margin-top:auto;padding-top:18px;font-size:11px;color:#8a6b77;text-align:center;max-width:28em;line-height:1.5}
+.legal{margin:12px 0 0;font-size:10px;color:#8a6b77;text-align:center;max-width:28em;line-height:1.5}
 </style>
 <section id="start">
   <div class="fall" aria-hidden="true"><i style="left:6%;--dx:40px;animation-duration:11s;animation-delay:-2s"></i><i style="left:18%;--dx:-30px;animation-duration:13s;animation-delay:-7s"></i><i style="left:29%;--dx:25px;animation-duration:10s;animation-delay:-4s"></i><i style="left:41%;--dx:-45px;animation-duration:14s;animation-delay:-9s"></i><i style="left:52%;--dx:35px;animation-duration:12s;animation-delay:-1s"></i><i style="left:63%;--dx:-20px;animation-duration:11s;animation-delay:-6s"></i><i style="left:74%;--dx:30px;animation-duration:13s;animation-delay:-3s"></i><i style="left:85%;--dx:-35px;animation-duration:10s;animation-delay:-8s"></i><i style="left:94%;--dx:20px;animation-duration:12s;animation-delay:-5s"></i><i style="left:12%;--dx:-25px;animation-duration:15s;animation-delay:-11s"></i><i style="left:70%;--dx:45px;animation-duration:14s;animation-delay:-12s"></i><i style="left:47%;--dx:-15px;animation-duration:16s;animation-delay:-13s"></i></div>
   <svg class="garland" viewBox="0 0 390 96" aria-hidden="true"><path class="str" d="M0 6 Q195 62 390 6"/><g class="lt" style="--d:0.00s;--x:30px"><line x1="30" y1="14" x2="30" y2="24"/><rect x="21" y="24" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="30" cy="41" rx="13" ry="15" fill="#f7b6c8"/><path d="M18 36h24M17 41h26M18 46h24" class="rib"/><rect x="21" y="54" width="18" height="4" rx="1.5" class="cap"/><line x1="30" y1="58" x2="30" y2="66" class="tas"/></g><g class="lt" style="--d:0.37s;--x:85px"><line x1="85" y1="24" x2="85" y2="34"/><rect x="76" y="34" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="85" cy="51" rx="13" ry="15" fill="#bfeee6"/><path d="M73 46h24M72 51h26M73 56h24" class="rib"/><rect x="76" y="64" width="18" height="4" rx="1.5" class="cap"/><line x1="85" y1="68" x2="85" y2="76" class="tas"/></g><g class="lt" style="--d:0.74s;--x:140px"><line x1="140" y1="30" x2="140" y2="40"/><rect x="131" y="40" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="140" cy="57" rx="13" ry="15" fill="#ffd6a0"/><path d="M128 52h24M127 57h26M128 62h24" class="rib"/><rect x="131" y="70" width="18" height="4" rx="1.5" class="cap"/><line x1="140" y1="74" x2="140" y2="82" class="tas"/></g><g class="lt" style="--d:1.11s;--x:195px"><line x1="195" y1="32" x2="195" y2="42"/><rect x="186" y="42" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="195" cy="59" rx="13" ry="15" fill="#f7b6c8"/><path d="M183 54h24M182 59h26M183 64h24" class="rib"/><rect x="186" y="72" width="18" height="4" rx="1.5" class="cap"/><line x1="195" y1="76" x2="195" y2="84" class="tas"/></g><g class="lt" style="--d:1.48s;--x:250px"><line x1="250" y1="30" x2="250" y2="40"/><rect x="241" y="40" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="250" cy="57" rx="13" ry="15" fill="#d8c8ff"/><path d="M238 52h24M237 57h26M238 62h24" class="rib"/><rect x="241" y="70" width="18" height="4" rx="1.5" class="cap"/><line x1="250" y1="74" x2="250" y2="82" class="tas"/></g><g class="lt" style="--d:1.85s;--x:305px"><line x1="305" y1="24" x2="305" y2="34"/><rect x="296" y="34" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="305" cy="51" rx="13" ry="15" fill="#bfeee6"/><path d="M293 46h24M292 51h26M293 56h24" class="rib"/><rect x="296" y="64" width="18" height="4" rx="1.5" class="cap"/><line x1="305" y1="68" x2="305" y2="76" class="tas"/></g><g class="lt" style="--d:2.22s;--x:360px"><line x1="360" y1="14" x2="360" y2="24"/><rect x="351" y="24" width="18" height="4" rx="1.5" class="cap"/><ellipse cx="360" cy="41" rx="13" ry="15" fill="#ffd6a0"/><path d="M348 36h24M347 41h26M348 46h24" class="rib"/><rect x="351" y="54" width="18" height="4" rx="1.5" class="cap"/><line x1="360" y1="58" x2="360" y2="66" class="tas"/></g></svg>
+  <div class="fit" id="fit">
   <img class="tt" src="title.webp" alt="本丸3" width="200" height="392">
   <div class="ticket" id="ticket"><div class="d"><b>1.14</b><small>2027 木</small></div><div class="v"><small>VENUE</small>早稲田クローバースタジオ</div></div>
   <p class="lead">フライヤーにカメラを向けると、<br>描かれた<em>提灯が飛び出します</em>。</p>
@@ -88,6 +91,7 @@ button{font:inherit;cursor:pointer;border:0}
   <p class="small">カメラの許可を求められたら「許可」を押してください。XやLINEの中で開いた場合は、SafariかChromeで開き直してください。</p>
   <div class="next" id="nextBox"></div>
   <p class="legal">AR: 8th Wall Engine © Niantic Spatial, Inc. 本エンジンは<a href="https://github.com/8thwall/engine/blob/main/LICENSE">XR Engine License Agreement</a>に基づき使用しており、無保証で提供されています。本サイトはNiantic Spatialとは関係ありません。</p>
+  </div>
 </section>
 
 <style>
@@ -201,6 +205,16 @@ const $ = s => document.querySelector(s);
 const mobile=/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 const devtest=location.hash.startsWith('#devtest');  // PC test with a fake camera (see _dev/README.md)
 if(!mobile&&!devtest){ $('#goBtn').hidden=true; $('#pcOnly').hidden=false; }  // phones only
+// the start screen always fits on one screen: shrink its contents (zoom) when the phone is short
+function fitStart(){
+  const st=$('#start'), f=$('#fit'); if(!f||st.hidden) return;
+  f.style.zoom=1; const cs=getComputedStyle(st);
+  const avail=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom), need=f.offsetHeight;
+  f.style.zoom=need>avail?Math.max(.5,avail/need):1;
+}
+addEventListener('resize',fitStart); addEventListener('load',fitStart);
+if(document.fonts) document.fonts.ready.then(fitStart);
+document.querySelectorAll('#start img').forEach(i=>i.complete||i.addEventListener('load',fitStart));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- start screen ----------
@@ -215,6 +229,7 @@ function nextHTML(){
 {const [y,m,d]=CONFIG.date.split('.').map(Number), wd='日月火水木金土'[new Date(y,m-1,d).getDay()];
   $('#ticket').innerHTML=`<div class="d"><b>${m}.${d}</b><small>${y} ${wd}</small></div><div class="v"><small>VENUE</small>${esc(CONFIG.venue)}</div>`}
 $('#nextBox').innerHTML=nextHTML(); $('#nextCard').innerHTML=`<h2>次回の本丸</h2>${nextHTML()}`;
+fitStart();
 $('#nextBtn').addEventListener('click',()=>{$('#nextSheet').hidden=false});
 $('#nextClose').addEventListener('click',()=>{$('#nextSheet').hidden=true});
 
