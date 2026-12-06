@@ -704,7 +704,7 @@ function stepTapTitle(ut){
   const u=tapTitle.material.uniforms;
   u.uIn.value=ease(clamp01((ut-.02)/.6)); u.uOut.value=ease(clamp01((ut-(TAP_D-.25))/.7)); u.uShine.value=-.4+1.9*clamp01((ut-.7)/.5);
   const lift=ease(clamp01(ut/.6));
-  tapTitle.position.set(FLY.lantern.x,TAP_Y,.06+.1*lift+.05*smooth(TAP_D-.3,TAP_D+.6,ut));
+  tapTitle.position.set(0,TAP_Y,.06+.1*lift+.05*smooth(TAP_D-.3,TAP_D+.6,ut));
   tapTitle.scale.setScalar(TAP_S*(1.12-.12*ease(clamp01(ut/.7)))*(1+.2*smooth(TAP_D-.25,TAP_D+.7,ut)));
   tapTitle.rotation.x=-.12*lift;
 }
@@ -931,10 +931,12 @@ function animate(){
   // keep the lantern on the line between the camera and the spot it came out of, so from any angle it looks like
   // it pops straight out of the middle of the flyer (otherwise, seen at a slant, it drifts off to one side)
   camera.getWorldPosition(_eye); anchor.worldToLocal(_eye);
-  {const ex=_eye.x-FLY.lantern.x, ey=_eye.y-FLY.lantern.y, ez=Math.max(_eye.z,.35), k=Math.min(1,dt*6);
+  // it comes out of the printed lantern, then (as it straightens) settles at the exact middle of the flyer (x=0)
+  const cx=FLY.lantern.x*(1-straight);
+  {const ex=_eye.x-cx, ey=_eye.y-FLY.lantern.y, ez=Math.max(_eye.z,.35), k=Math.min(1,dt*6);
    los.x+=(Math.max(-1.2,Math.min(1.2,ex/ez))-los.x)*k; los.y+=(Math.max(-1.2,Math.min(1.2,ey/ez))-los.y)*k;}
   const pz=paper?z0+(zEnd-z0)*rise:zEnd, lz=Math.max(0,pz);
-  pivot.position.set(FLY.lantern.x-Math.sin(FLY.lantern.tilt)*hh+los.x*lz, FLY.lantern.y+Math.cos(FLY.lantern.tilt)*hh+los.y*lz, pz);
+  pivot.position.set(cx-Math.sin(tilt)*hh+los.x*lz, FLY.lantern.y+Math.cos(FLY.lantern.tilt)*hh+los.y*lz, pz);
   lantern.scale.setScalar(K*sc*Math.max(.001,grow));
   stepSwing(dt,now,smooth(1.2,2.4,t));
   pivot.rotation.set(sw.x, 0, tilt+sw.z);
