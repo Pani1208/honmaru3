@@ -215,12 +215,15 @@ function nameArt(txt){
   const ch=[...txt], n=ch.length, cell=200, step=cell*.9, c=document.createElement('canvas');
   c.width=cell*1.5; c.height=Math.max(4,n)*step+cell*.2; const x=c.getContext('2d');
   x.font=`${cell*.92}px "Yuji Syuku","Shippori Mincho B1",serif`;
-  x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=x.strokeStyle='#e43a6e'; x.lineWidth=cell*.04; x.lineJoin='round';
+  x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round';
+  // same deep crimson as the flyer's 本丸3; a thin darker edge keeps the strokes crisp on the lit paper
+  const ink='#dd034c', edge='#9e0236';
   const off=(c.height-n*step)/2;
   ch.forEach((k,i)=>{x.save();x.translate(c.width/2,off+step*(i+.5));x.scale(1.25,1);
     if('ー-〜～'.includes(k)) x.rotate(Math.PI/2);
     else if('ゃゅょっぁぃぅぇぉャュョッァィゥェォ'.includes(k)) x.translate(cell*.12,-cell*.12);
-    x.strokeText(k,0,0);x.fillText(k,0,0);x.restore()});
+    x.strokeStyle=edge; x.lineWidth=cell*.075; x.strokeText(k,0,0);
+    x.fillStyle=x.strokeStyle=ink; x.lineWidth=cell*.045; x.strokeText(k,0,0); x.fillText(k,0,0); x.restore()});
   return c;
 }
 function lanternTexture(){
@@ -228,7 +231,7 @@ function lanternTexture(){
   const base=imgs[1], c=document.createElement('canvas'); c.width=base.width; c.height=base.height;
   const x=c.getContext('2d'); x.drawImage(base,0,0);
   const art=nameArt(CONFIG.units[label].name), th=c.height*.8, tw=Math.min(th*art.width/art.height, c.width*.2);
-  x.globalAlpha=.94; x.drawImage(art,c.width/2-tw/2,(c.height-th)/2,tw,th);
+  x.drawImage(art,c.width/2-tw/2,(c.height-th)/2,tw,th);
   return c;
 }
 function setLabel(){
@@ -627,7 +630,7 @@ function buildTitle(){
   tapTitle.renderOrder=31; tapTitle.frustumCulled=false; tapTitle.visible=false; anchor.add(tapTitle);
 }
 // tap card: brushed in under the lantern (clear of its lettering), holds, then burns away into sparks
-const TAP_Y=-.5, TAP_S=.5, TAP_D=2.1;
+const TAP_Y=-.54, TAP_S=.72, TAP_D=2.1;
 let tapT0=-10, tapBurst=true;
 function stepTapTitle(ut){
   const vis=ut>=0&&ut<TAP_D+.7; tapTitle.visible=vis; if(!vis) return;
