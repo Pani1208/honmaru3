@@ -592,7 +592,7 @@ function pop(){popT=performance.now()/1000; bursts={}; Object.keys(sw).forEach(k
 function spin(){ if(!anchor||!anchor.visible){ setLabel(); return } spinT=performance.now()/1000; pendingLabel=true; }
 
 let last=0;
-const _c=new THREE.Vector3(), _db=new THREE.Vector2();
+const _c=new THREE.Vector3(), _db=new THREE.Vector2(), _cam=new THREE.Vector3(); let face=0;
 function animate(){
   const now=performance.now()/1000, dt=Math.min(.05,now-(last||now)); last=now;
   U.time.value=now;
@@ -630,7 +630,10 @@ function animate(){
   pivot.rotation.set(sw.x, 0, tilt+sw.z);
   tasselPivot.rotation.set(sw.tx,0,sw.tz);
   // gentle turn; a full spin when the name changes (swap the paper while its back faces us)
-  let ry=Math.sin(now*.55)*.28*straight;
+  // keep the lettering turned toward the camera (smoothly), with only a slight sway
+  camera.getWorldPosition(_cam); pivot.updateMatrixWorld(); pivot.worldToLocal(_cam); _cam.sub(lantern.position);
+  const want=Math.atan2(_cam.x,_cam.z); let dA=want-face; dA=Math.atan2(Math.sin(dA),Math.cos(dA)); face+=dA*Math.min(1,dt*5);
+  let ry=face+Math.sin(now*.55)*.07*straight;
   const s=(now-spinT)/1.1; if(s>=0&&s<=1){ ry+=easeIO(s)*Math.PI*2; if(pendingLabel&&s>.5){pendingLabel=false; setLabel(); burst('twinkle')} }
   else if(pendingLabel){pendingLabel=false; setLabel()}
   lantern.rotation.y=ry;
