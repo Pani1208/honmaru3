@@ -1029,7 +1029,7 @@ function spaced(x,txt,px,py,sp){ // letter-spaced text (canvas letterSpacing is 
   let cx=px; for(const ch of txt){x.fillText(ch,cx,py); cx+=x.measureText(ch).width+sp} return cx;
 }
 function compose(img,L,mode){
-  const OW=1080, OH=1440, M=54, B=kouban?318:200, PW=OW-2*M, PH=OH-M-B;
+  const OW=1080, OH=1440, M=54, B=kouban?470:200, PW=OW-2*M, PH=OH-M-B;
   const out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
   // paper
   x.fillStyle=PAPER; x.fillRect(0,0,OW,OH);
@@ -1057,20 +1057,29 @@ function compose(img,L,mode){
   // margin type
   const y0=M+PH;
   x.fillStyle=INK; x.textBaseline='alphabetic'; x.textAlign='left';
-  x.font=`800 64px ${MINCHO}`; x.fillText(CONFIG.live,M+4,y0+92);
-  x.font=`700 22px ${MINCHO}`; x.fillStyle='#7d6670';
-  spaced(x,`${CONFIG.date}　${CONFIG.venue}`,M+6,y0+132,2.5);
   if(kouban){
-    x.font=`800 17px ${MINCHO}`; x.fillStyle='#c62a2f'; spaced(x,'出演',M+6,y0+178,4);
-    x.font=`700 21px ${MINCHO}`; x.fillStyle='#4a3840';
-    const maxW=PW-20, lh=33; let line='', ly=y0+178, lx=M+56;
-    const names=CONFIG.units.map(u=>u.name);
-    names.forEach((n,i)=>{const piece=(line?'　':'')+n;
-      if(x.measureText(line+piece).width>maxW-(ly===y0+178?50:0)&&line){x.fillText(line,lx,ly); ly+=lh; lx=M+56; line=n}
-      else line+=piece});
-    if(line) x.fillText(line,lx,ly);
+    // a printed line-up card: 『本丸3』, date and venue, then a two-column table of the units
+    const cx=OW/2; x.textAlign='center';
+    x.font=`800 58px ${MINCHO}`; x.fillText(`『${CONFIG.live}』`,cx,y0+80);
+    x.font=`800 26px ${MINCHO}`; x.fillStyle='#3a2a30'; x.fillText(`${CONFIG.date}　${CONFIG.venue}`,cx,y0+122);
+    const names=CONFIG.units.map(u=>u.name), rows=Math.max(1,Math.ceil(names.length/2));
+    const tx=M+28, tw=PW-56, ty=y0+146, rh=Math.min(50,250/rows), th=rh*rows, cw=tw/2;
+    for(let r=0;r<rows;r++) if(r%2){x.fillStyle='#e4dfda'; x.fillRect(tx,ty+r*rh,tw,rh)}
+    x.fillStyle='rgba(43,29,34,.35)';
+    for(let r=1;r<rows;r++) x.fillRect(tx,ty+r*rh-.5,tw,1);
+    x.fillRect(tx+cw-.5,ty,1,th); x.fillRect(tx,ty,1,th); x.fillRect(tx+tw-1,ty,1,th);
+    x.fillStyle=INK; x.fillRect(tx-2,ty-3,tw+4,4); x.fillRect(tx-2,ty+th-1,tw+4,3);
+    x.textBaseline='middle';
+    names.forEach((n,i)=>{const col=i<rows?0:1, r=col?i-rows:i; let fs=Math.round(rh*.6);
+      x.font=`800 ${fs}px ${MINCHO}`; while(x.measureText(n).width>cw-30&&fs>14){fs--; x.font=`800 ${fs}px ${MINCHO}`}
+      x.fillText(n,tx+cw*(col+.5),ty+rh*(r+.54))});
+    x.textBaseline='alphabetic';
+  } else {
+    x.font=`800 64px ${MINCHO}`; x.fillText(CONFIG.live,M+4,y0+92);
+    x.font=`700 22px ${MINCHO}`; x.fillStyle='#7d6670';
+    spaced(x,`${CONFIG.date}　${CONFIG.venue}`,M+6,y0+132,2.5);
   }
-  if(CONFIG.organizer){x.font=`700 20px ${MINCHO}`; x.fillStyle='#7d6670'; x.textAlign='right'; x.fillText('@'+CONFIG.organizer,OW-M-4,OH-32)}
+  if(CONFIG.organizer){x.font=`700 20px ${MINCHO}`; x.fillStyle='#7d6670'; x.textAlign='right'; x.fillText('@'+CONFIG.organizer,OW-M-4,OH-(kouban?18:32))}
   return out;
 }
 function postText(){
