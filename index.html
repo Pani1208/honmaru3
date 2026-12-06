@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>本丸3 AR</title>
+<meta property="og:title" content="本丸3 | 2027.1.14 早稲田クローバースタジオ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&family=Yuji+Syuku&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 祭りの夜、手刷りのチラシ。IDEA: フライヤーの提灯が紙から抜け出して立体になる
+   PICTURE: フライヤーの絵柄そのままの立体提灯、ミモザと花びら。COLOUR: ピンク#e43a6e/水色#9fe0d6/朱#b2181e
+   TYPE: Shippori Mincho B1 + Yuji Syuku(提灯の文字)。LAYOUT: 全画面カメラ+下部操作 */
+:root{--pink:#e43a6e;--red:#b2181e;--mint:#9fe0d6;--ink:#2a1420;--paper:#fbf6f4}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#111;color:var(--ink);font:16px/1.55 "Shippori Mincho B1","Hiragino Mincho ProN",serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;cursor:pointer;border:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#start{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 26px) 22px calc(env(safe-area-inset-bottom) + 22px)}
+#start::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 72% 70% at 50% 48%,transparent 55%,rgba(228,58,110,.55) 80%,var(--pink) 100%)}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply}
+#start>*{position:relative}
+.tt{width:min(40vw,190px);margin:4px 0 10px;filter:drop-shadow(0 6px 10px rgba(228,58,110,.25));animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.stamp{border:2.5px solid var(--red);color:var(--red);padding:8px 14px;font-weight:800;line-height:1.45;letter-spacing:.06em;background:rgba(255,255,255,.55);font-size:15px}
+.lead{max-width:22em;text-align:center;margin:16px 0 4px;font-weight:700}
+.go{margin-top:12px;background:var(--pink);color:#fff;font-weight:800;font-size:19px;padding:15px 34px;border-radius:999px;box-shadow:0 6px 0 #a3204b;min-height:44px}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #a3204b}
+.go[disabled]{opacity:.6}
+.go:focus-visible,.chip:focus-visible,.ctl:focus-visible,.b:focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
+.small{font-size:13px;color:#6b4a57;text-align:center;margin:10px 0 0;max-width:24em}
+.next{margin-top:18px;width:min(100%,340px);background:#fff;border:2px dashed var(--pink);padding:12px 16px;text-align:center;font-weight:700}
+.next a,.legal a{color:var(--pink)}
+.legal{margin-top:auto;padding-top:18px;font-size:11px;color:#8a6b77;text-align:center;max-width:28em;line-height:1.5}
+</style>
+<section id="start">
+  <img class="tt" src="title.webp" alt="本丸3">
+  <div class="stamp">2027.1.14<br>早稲田クローバースタジオ</div>
+  <p class="lead">フライヤーにカメラを向けると、<br>描かれた提灯が飛び出します。</p>
+  <button class="go" id="goBtn" disabled>読み込み中…</button>
+  <div id="pcOnly" hidden><p class="lead">このページはスマホ専用です。<br>スマホのカメラで読み込んでください。</p><img src="qr.png" alt="このページのQRコード" width="200" height="200" style="display:block;margin:6px auto 0;border:6px solid #fff"></div>
+  <p class="small">カメラの許可を求められたら「許可」を押してください。XやLINEの中で開いた場合は、SafariかChromeで開き直してください。</p>
+  <div class="next" id="nextBox"></div>
+  <p class="legal">AR: 8th Wall Engine © Niantic Spatial, Inc. 本エンジンは<a href="https://github.com/8thwall/engine/blob/main/LICENSE">XR Engine License Agreement</a>に基づき使用しており、無保証で提供されています。本サイトはNiantic Spatialとは関係ありません。</p>
+</section>
+
+<style>
+#stage{position:fixed;inset:0;background:#000}
+#camerafeed{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.scan{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;color:#fff;text-align:center;padding:0 24px}
+.frame{width:min(58vw,260px);aspect-ratio:3/4;border:3px solid rgba(255,255,255,.9);border-radius:10px;background:url(image-targets/honmaru3_luminance.jpg) center/cover;opacity:.35;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.6;transform:scale(1.03)}}
+.scan p{margin:0;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#noFlyer{pointer-events:auto;background:rgba(255,255,255,.88);color:var(--ink);font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;min-height:44px}
+.hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);text-align:center;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none;padding:0 16px}
+.ui{position:absolute;left:0;right:0;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,rgba(30,10,20,.55))}
+.lbl{color:#fff;font-size:13px;font-weight:700;padding:0 16px 6px;text-shadow:0 1px 3px #000}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;background:rgba(255,255,255,.88);color:var(--ink);font-weight:700;font-size:15px;padding:10px 14px;border-radius:999px;min-height:44px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--pink);color:#fff}
+.row{display:flex;align-items:center;justify-content:space-around;padding:0 18px}
+.ctl{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.85);color:var(--ink);font-size:13px;font-weight:800;line-height:1.1}
+#shoot{width:82px;height:82px;border-radius:50%;background:#fff;border:6px solid var(--pink);box-shadow:0 0 0 3px #fff}
+#shoot:active{transform:scale(.93)}
+#err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,6,12,.85);color:#fff;text-align:center;font-weight:700}
+</style>
+<section id="stage" hidden>
+  <canvas id="camerafeed"></canvas>
+  <div class="scan" id="scan">
+    <div class="frame"></div>
+    <p>フライヤー全体が入るように<br>カメラを向けてください</p>
+    <button id="noFlyer" hidden>フライヤーが手元にない場合</button>
+  </div>
+  <div class="hint" id="hint" hidden>提灯をタップすると、もう一度飛び出します</div>
+  <div class="ui" id="ui" hidden>
+    <div class="lbl">提灯の文字を選ぶ</div>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="ctl" id="nextBtn">次回の<br>本丸</button>
+      <button id="shoot" aria-label="撮影"></button>
+      <button class="ctl" id="resetBtn">置き<br>なおす</button>
+    </div>
+  </div>
+  <div id="err" hidden></div>
+</section>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(20,6,12,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px);gap:12px}
+#shot{max-width:100%;max-height:62vh;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-touch-callout:default}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.b{min-height:46px;padding:11px 20px;border-radius:999px;font-weight:800;font-size:16px;background:#fff;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+.b.x{background:#000;color:#fff}
+.sheet p{color:#fff;font-size:13px;margin:0;text-align:center;max-width:26em}
+.card{background:var(--paper);border:3px solid var(--red);padding:20px;max-width:340px;text-align:center;font-weight:700}
+.card h2{margin:0 0 8px;font-size:22px;color:var(--pink)}
+.card a{color:var(--pink)}
+</style>
+<div class="sheet" id="shotSheet" hidden>
+  <img id="shot" alt="撮影した画像">
+  <p id="shareNote">画像を長押しでも保存できます。</p>
+  <div class="btns">
+    <button class="b x" id="postBtn">Xに投稿する</button>
+    <a class="b" id="saveBtn" download="honmaru3.jpg">保存</a>
+    <button class="b" id="retakeBtn">撮り直す</button>
+  </div>
+</div>
+<div class="sheet" id="nextSheet" hidden>
+  <div class="card" id="nextCard"></div>
+  <button class="b" id="nextClose">閉じる</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js" async crossorigin="anonymous" data-preload-chunks="slam"></script>
+<script>
+{
+/* ===== 設定：ここを書き換えるだけで更新できます ===== */
+const CONFIG = {
+  live: '本丸3', date: '2027.1.14', venue: '早稲田クローバースタジオ',
+  hashtag: '本丸3',              // #なしで
+  organizer: '',                 // 主催のXアカウント（@なし）
+  // 出演ユニット（仮）。x にXアカウント（@なし）を入れると投稿に自動で付きます
+  units: [
+    {name:'ミラクルST計画', x:''}, {name:'太陽にほえろ！', x:''}, {name:'ガシャ髑髏', x:''},
+    {name:'大都会', x:''}, {name:'電気のバス', x:''}, {name:'ダークドラゴン', x:''},
+    {name:'ヨタバナシ', x:''}
+  ],
+  next: { title:'', date:'', url:'' }  // 次回公演。空なら「決まり次第お知らせ」
+};
+/* ================================================ */
+
+// image target generated from the flyer with @8thwall/image-target-cli
+const TARGET = {"imagePath":"image-targets/honmaru3_luminance.jpg","metadata":null,"name":"honmaru3","type":"PLANAR",
+  "properties":{"left":0,"top":59,"width":1448,"height":1931,"isRotated":false,"originalWidth":1448,"originalHeight":2048},
+  "resources":{"luminanceImage":"honmaru3_luminance.jpg"},"created":1796546833340,"updated":1796546833340};
+// flyer-local coordinates: cropped flyer height = 1, width = .75, origin at its centre, +z out of the paper
+const FLY = { lantern:{x:.028, y:.0075, tilt:10*Math.PI/180, height:.909, show:.8},
+  mimosa:[{x:-.256,y:.313},{x:.179,y:.173}] };
+
+const $ = s => document.querySelector(s);
+const mobile=/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+const devtest=location.hash==='#devtest';  // PC test with a fake camera (see _dev/README.md)
+if(!mobile&&!devtest){ $('#goBtn').hidden=true; $('#pcOnly').hidden=false; }  // phones only
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- start screen ----------
+function noiseCanvas(n){const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return c}
+const gC = noiseCanvas(160);
+{const g=document.createElement('div');g.className='grain';g.style.backgroundImage=`url(${gC.toDataURL()})`;$('#start').prepend(g)}
+function nextHTML(){
+  const n=CONFIG.next, org=CONFIG.organizer?`<br>最新情報は <a href="https://x.com/${esc(CONFIG.organizer)}">@${esc(CONFIG.organizer)}</a>`:'';
+  if(!n.title&&!n.date) return `次回の本丸は決まり次第お知らせします${org}`;
+  return `次回 ${esc(n.title)}<br>${esc(n.date)}${n.url?`<br><a href="${esc(n.url)}">予約はこちら</a>`:''}${org}`;
+}
+$('#nextBox').innerHTML=nextHTML(); $('#nextCard').innerHTML=`<h2>次回の本丸</h2>${nextHTML()}`;
+$('#nextBtn').addEventListener('click',()=>{$('#nextSheet').hidden=false});
+$('#nextClose').addEventListener('click',()=>{$('#nextSheet').hidden=true});
+
+let label=-1; // -1 = 本丸3 (flyer lettering)
+$('#chips').innerHTML=`<button class="chip" data-i="-1" aria-pressed="true">${esc(CONFIG.live)}</button>`+
+  CONFIG.units.map((u,i)=>`<button class="chip" data-i="${i}" aria-pressed="false">${esc(u.name)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  const i=+b.dataset.i; if(i!==label){label=i; setLabel();}
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.i===label)));
+  pop(false);
+});
+
+// ---------- assets ----------
+const loadImg = src => new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+const assets = Promise.all(['lantern_title.jpg','lantern_blank.jpg','hole.webp'].map(loadImg));
+const fontsReady = Promise.all([
+  document.fonts.load('800 40px "Shippori Mincho B1"'),
+  document.fonts.load('40px "Yuji Syuku"', CONFIG.units.map(u=>u.name).join(''))
+]).catch(()=>{});
+
+// ---------- lantern ----------
+let T, scene, camera, renderer, anchor, pivot, lantern, body, hole, glow, shadow, mimosa, petals, imgs;
+let popT=-10, found=false, freeMode=false, tStart=performance.now()/1000;
+const K = FLY.lantern.height/3.02;  // same size as the printed lantern     // model units -> flyer units (model total height 3.02)
+
+function nameArt(txt){
+  const ch=[...txt], n=ch.length, cell=200, step=cell*.9, c=document.createElement('canvas');
+  c.width=cell*1.5; c.height=Math.max(3,n)*step+cell*.2; const x=c.getContext('2d');
+  x.font=`${cell*.92}px "Yuji Syuku","Shippori Mincho B1",serif`;
+  x.textAlign='center'; x.textBaseline='middle'; x.fillStyle=x.strokeStyle='#e43a6e'; x.lineWidth=cell*.1; x.lineJoin='round';
+  const off=(c.height-n*step)/2;
+  ch.forEach((k,i)=>{x.save();x.translate(c.width/2,off+step*(i+.5));x.scale(1.25,1);
+    if('ー-〜～'.includes(k)) x.rotate(Math.PI/2);
+    else if('ゃゅょっぁぃぅぇぉャュョッァィゥェォ'.includes(k)) x.translate(cell*.12,-cell*.12);
+    x.strokeText(k,0,0);x.fillText(k,0,0);x.restore()});
+  return c;
+}
+function lanternTexture(){
+  if(label<0) return imgs[0];
+  const base=imgs[1], c=document.createElement('canvas'); c.width=base.width; c.height=base.height;
+  const x=c.getContext('2d'); x.drawImage(base,0,0);
+  const art=nameArt(CONFIG.units[label].name), th=c.height*.8, tw=Math.min(th*art.width/art.height, c.width*.2);
+  x.globalAlpha=.94; x.drawImage(art,c.width/2-tw/2,(c.height-th)/2,tw,th);
+  return c;
+}
+function setLabel(){
+  if(!body) return;
+  const t=new THREE.Texture(lanternTexture()); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; t.needsUpdate=true;
+  const m=body.material, old=m.map; m.map=t; m.emissiveMap=t; m.needsUpdate=true; if(old) old.dispose();
+}
+function radial(stops){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);stops.forEach(([o,col])=>g.addColorStop(o,col));x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+
+function buildScene(){
+  T = THREE;
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .85;
+  const pm = new T.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture;
+  scene.add(new T.HemisphereLight(0xfff4ee, 0x553355, .3));
+  const key = new T.DirectionalLight(0xffffff, .55); key.position.set(-1.5, 3, 2.5); scene.add(key);
+
+  anchor = new T.Group(); anchor.visible = false; scene.add(anchor);
+
+  // the printed lantern disappears from the paper: inpainted patch over the target
+  const ht = new T.Texture(imgs[2]); ht.encoding=T.sRGBEncoding; ht.needsUpdate=true;
+  hole = new T.Mesh(new T.PlaneGeometry(.75,1), new T.MeshBasicMaterial({map:ht, transparent:true, opacity:0, depthWrite:false, toneMapped:false}));
+  hole.position.z=.001; hole.renderOrder=1; anchor.add(hole);
+  shadow = new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:radial([[0,'rgba(40,10,30,.55)'],[.55,'rgba(40,10,30,.22)'],[1,'rgba(40,10,30,0)']]), transparent:true, opacity:0, depthWrite:false}));
+  shadow.scale.set(.62,.95,1); shadow.position.set(FLY.lantern.x+.05, FLY.lantern.y-.05, .002); shadow.rotation.z=FLY.lantern.tilt; shadow.renderOrder=2; anchor.add(shadow);
+
+  // pivot at the handle so the lantern swings like it is hanging
+  const topY = 1.51*K;
+  pivot = new T.Group(); anchor.add(pivot);
+  lantern = new T.Group(); lantern.position.y = -topY; pivot.add(lantern);
+
+  // paper body: lathe with bamboo ribs, silhouette matched to the flyer
+  const R = .953, pts=[];
+  for(let i=0;i<=120;i++){const t=i/120, e=Math.pow(Math.max(0,1-Math.pow(Math.abs(2*t-1),2.5)),.4);
+    const rib = 1 - .016*Math.pow(Math.abs(Math.cos(t*Math.PI*26)),6);
+    pts.push(new T.Vector2(R*(.47+.53*e)*rib, -1.25+2.5*t))}
+  body = new T.Mesh(new T.LatheGeometry(pts,96), new T.MeshStandardMaterial({emissive:0xffffff, emissiveIntensity:.22, roughness:.95, metalness:0, envMapIntensity:.25, side:T.DoubleSide}));
+  body.rotation.y = Math.PI; lantern.add(body);
+  // inner glow so the paper reads as lit from inside
+    // lacquered caps, handle, tassel
+  const capM = new T.MeshStandardMaterial({color:0x5a2fb0, roughness:.32, metalness:.15, envMapIntensity:.6});
+  const rimM = new T.MeshStandardMaterial({color:0x9b6ee6, roughness:.3, metalness:.2});
+  for(const s of [1,-1]){
+    const cap=new T.Mesh(new T.CylinderGeometry(.47,.47,.26,48),capM); cap.position.y=s*1.38; lantern.add(cap);
+    const rim=new T.Mesh(new T.TorusGeometry(.47,.025,8,48),rimM); rim.rotation.x=Math.PI/2; rim.position.y=s*1.25; lantern.add(rim);
+  }
+  const hm=new T.MeshStandardMaterial({color:0x4a3170,roughness:.5});
+  const handle=new T.Mesh(new T.TorusGeometry(.26,.028,8,32,Math.PI),hm); handle.position.y=1.51; lantern.add(handle);
+  const tassel=new T.Group(); tassel.position.y=-1.51; lantern.add(tassel);
+  const tm=new T.MeshStandardMaterial({color:0xd9305f,roughness:.7});
+  const knot=new T.Mesh(new T.SphereGeometry(.07,16,12),tm); knot.position.y=-.12; tassel.add(knot);
+  const cord=new T.Mesh(new T.CylinderGeometry(.015,.015,.12,6),tm); cord.position.y=-.06; tassel.add(cord);
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2, s=new T.Mesh(new T.CylinderGeometry(.012,.006,.5,4),tm);
+    s.position.set(Math.cos(a)*.045,-.42,Math.sin(a)*.045); s.rotation.set(Math.sin(a)*.08,0,Math.cos(a)*.08); tassel.add(s)}
+  lantern.scale.setScalar(K);
+
+  glow = new T.Sprite(new T.SpriteMaterial({map:radial([[0,'rgba(255,240,200,.85)'],[.35,'rgba(255,200,170,.28)'],[1,'rgba(255,150,170,0)']]), blending:T.AdditiveBlending, transparent:true, depthWrite:false, opacity:0}));
+  glow.scale.set(1.05,1.25,1); anchor.add(glow);
+
+  // mimosa puffs and calla petals that burst out of the paper
+  const mg=new T.IcosahedronGeometry(.012,0), mm=new T.MeshStandardMaterial({color:0xf7d21c, emissive:0x7a5c00, roughness:.8});
+  mimosa=new T.InstancedMesh(mg,mm,90); anchor.add(mimosa);
+  const pg=new T.CircleGeometry(.02,6); pg.scale(1,.55,1);
+  petals=new T.InstancedMesh(pg,new T.MeshStandardMaterial({color:0xe8457a, side:T.DoubleSide, roughness:.6}),30); anchor.add(petals);
+  mimosa.userData.p=[];petals.userData.p=[];
+  for(let i=0;i<90;i++) mimosa.userData.p.push({});
+  for(let i=0;i<30;i++) petals.userData.p.push({});
+  respawnAll();
+  setLabel();
+}
+function spawn(p,burst){
+  const src=FLY.mimosa[Math.random()<.5?0:1];
+  p.x=src.x+(Math.random()-.5)*.08; p.y=src.y+(Math.random()-.5)*.1; p.z=.01;
+  const sp=burst?.35+Math.random()*.45:.05+Math.random()*.06, a=Math.random()*Math.PI*2;
+  p.vx=Math.cos(a)*sp*.5; p.vy=Math.sin(a)*sp*.5+(burst?.15:.02); p.vz=sp*(.6+Math.random()*.6);
+  p.r=Math.random()*6; p.vr=(Math.random()-.5)*6; p.s=.6+Math.random()*.9; p.life=0;
+}
+function respawnAll(){for(const p of mimosa.userData.p) spawn(p,true); for(const p of petals.userData.p) spawn(p,true)}
+const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _e=new THREE.Euler(), _v=new THREE.Vector3(), _s=new THREE.Vector3();
+function stepParticles(mesh,dt,vis){
+  mesh.userData.p.forEach((p,i)=>{
+    p.life+=dt; p.vx*=.985; p.vy=p.vy*.985-.045*dt; p.vz*=.97;
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.z=Math.max(.005,p.z+p.vz*dt); p.r+=p.vr*dt;
+    if(p.y<-.62||p.life>9) spawn(p,false);
+    _e.set(p.r,p.r*.7,p.r*.3); _q.setFromEuler(_e); const k=vis*p.s; _s.set(k,k,k);
+    _m.compose(_v.set(p.x+Math.sin(p.life*2+i)*.01,p.y,p.z),_q,_s); mesh.setMatrixAt(i,_m);
+  });
+  mesh.instanceMatrix.needsUpdate=true;
+}
+function pop(resetParticles=true){popT=performance.now()/1000; if(resetParticles&&mimosa) respawnAll();}
+const easeBack=t=>{const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+const ease=t=>1-Math.pow(1-t,3);
+
+let last=0;
+function animate(){
+  const now=performance.now()/1000, dt=Math.min(.05,now-(last||now)); last=now;
+  if(!anchor||!anchor.visible) return;
+  const p=Math.min(1,(now-popT)/1.3), e=p<=0?0:easeBack(p), e2=ease(Math.min(1,p*1.6));
+  const R=.953*K, zEnd=R+.03;
+  // come out of the paper: flat -> full depth, lift off the page, straighten the tilt
+  const tl=FLY.lantern.tilt*(1-e2), hh=FLY.lantern.height/2;
+  pivot.position.set(FLY.lantern.x-Math.sin(FLY.lantern.tilt)*hh, FLY.lantern.y+Math.cos(FLY.lantern.tilt)*hh, zEnd*e2);
+  const sc=1-(1-FLY.lantern.show)*e2;  // shrink a little as it lifts off so the flyer stays visible
+  lantern.scale.set(K*sc,K*sc,K*sc*Math.max(.03,e));
+  const swing=Math.sin(now*1.25)*.045*(1-.5*Math.max(0,1-p));
+  pivot.rotation.set(Math.sin(now*.9)*.03*e2, 0, tl+swing*e2);
+  lantern.rotation.y=Math.sin(now*.55)*.35*e2;
+  hole.material.opacity=freeMode?0:Math.min(1,p*4);
+  shadow.material.opacity=freeMode?0:Math.min(1,p*2)*.9;
+  const c=new THREE.Vector3(); body.getWorldPosition(c); anchor.worldToLocal(c);
+  glow.position.set(c.x,c.y,c.z-.05); glow.material.opacity=Math.min(1,p*1.5)*(.85+.1*Math.sin(now*3));
+  const pv=Math.min(1,p*2);
+  stepParticles(mimosa,dt,pv); stepParticles(petals,dt,pv);
+}
+
+// ---------- 8th Wall pipeline ----------
+const cv=$('#camerafeed');
+function sizeCanvas(){cv.width=innerWidth;cv.height=innerHeight}  // the engine applies devicePixelRatio itself
+function placeOnTarget(detail){
+  anchor.position.copy(detail.position); anchor.quaternion.copy(detail.rotation); anchor.scale.setScalar(detail.scale);
+}
+const honmaruModule = {
+  name:'honmaru3',
+  onStart:()=>{
+    const xr=XR8.Threejs.xrScene(); scene=xr.scene; camera=xr.camera; renderer=xr.renderer;
+    buildScene();
+    camera.position.set(0,1.5,0);
+    XR8.XrController.updateCameraProjectionMatrix({origin:camera.position, facing:camera.quaternion});
+  },
+  onUpdate:animate,
+  onCameraStatusChange:(st)=>{ const status=st.status; console.log('[cam]',status,st.reason||'',st.config?JSON.stringify(st.config).slice(0,200):'');
+    if(status==='failed') showErr('カメラを起動できませんでした。ブラウザの設定でカメラを許可するか、SafariかChromeで開き直してください。');
+  },
+  onException:err=>{console.error(err);
+    if(err&&err.type==='permission') showErr(err.permission==='camera'?'カメラの許可が必要です。ブラウザの設定でカメラを許可して、ページを再読み込みしてください。':'モーションセンサーの許可が必要です。ページを再読み込みして「許可」を押してください。');
+    else showErr('ARを起動できませんでした。ページを再読み込みしてください。');},
+  listeners:[
+    {event:'reality.imagefound', process:({detail})=>{
+      if(detail.name!==TARGET.name) return;
+      freeMode=false; placeOnTarget(detail);
+      if(!found){found=true; anchor.visible=true; onFound(); pop();}
+    }},
+    {event:'reality.imageupdated', process:({detail})=>{ if(detail.name===TARGET.name&&!freeMode) placeOnTarget(detail); }},
+    // imagelost: keep the lantern where it was; world tracking holds it in place
+  ],
+};
+function onFound(){ $('#scan').hidden=true; $('#ui').hidden=false; $('#hint').hidden=false; setTimeout(()=>{$('#hint').hidden=true},5000); }
+function showErr(msg){ const e=$('#err'); e.textContent=msg; e.hidden=false; }
+
+// no flyer: put the lantern 1m in front of the viewer instead
+function placeFree(){
+  if(!anchor) return;
+  freeMode=true;
+  const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion); dir.y=0; dir.normalize();
+  anchor.position.copy(camera.position).addScaledVector(dir,1.1); anchor.position.y-=.15;
+  anchor.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-dir.x,-dir.z));
+  anchor.scale.setScalar(.75);
+  anchor.visible=true; if(!found){found=true; onFound();} pop();
+}
+$('#noFlyer').addEventListener('click',placeFree);
+$('#resetBtn').addEventListener('click',()=>{ found=false; anchor.visible=false; freeMode=false; $('#ui').hidden=true; $('#scan').hidden=false; });
+
+// tap the lantern (anywhere in the scene) to pop it again
+let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointerup',e=>{ if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<10&&found) pop(); down=null; });
+
+function xrReady(){ return new Promise(r=>{ window.XR8 ? r() : addEventListener('xrloaded',r,{once:true}) }); }
+Promise.all([xrReady(), assets, fontsReady]).then(([,im])=>{
+  imgs=im; const b=$('#goBtn'); b.disabled=false; b.textContent='カメラを起動する';
+}).catch(()=>{ $('#goBtn').textContent='読み込みに失敗しました'; });
+
+$('#goBtn').addEventListener('click',async()=>{
+  // iOS needs motion permission from the tap itself for world tracking
+  try{ if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function') await DeviceOrientationEvent.requestPermission(); }catch(e){}
+  try{ if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function') await DeviceMotionEvent.requestPermission(); }catch(e){}
+  $('#start').hidden=true; $('#stage').hidden=false; sizeCanvas();
+  XR8.XrController.configure({imageTargetData:[TARGET], disableWorldTracking:devtest});
+  XR8.CanvasScreenshot.configure({maxDimension:1600, jpgCompression:92});
+  XR8.addCameraPipelineModules([
+    XR8.GlTextureRenderer.pipelineModule(),
+    XR8.Threejs.pipelineModule(),
+    XR8.XrController.pipelineModule(),
+    XR8.CanvasScreenshot.pipelineModule(),
+    honmaruModule,
+  ]);
+  XR8.run({canvas:cv, allowedDevices:devtest?XR8.XrConfig.device().ANY:XR8.XrConfig.device().MOBILE_AND_HEADSETS, cameraConfig:{direction:devtest?XR8.XrConfig.camera().FRONT:XR8.XrConfig.camera().BACK}});
+  setTimeout(()=>{ if(!found) $('#noFlyer').hidden=false; },12000);
+});
+addEventListener('resize',()=>{ if(!$('#stage').hidden) sizeCanvas(); });
+
+// ---------- capture ----------
+let shotURL='';
+function compose(img){
+  const OW=1080, OH=1350, out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
+  // centre-crop the screenshot to 4:5
+  const iw=img.width, ih=img.height; let cw=iw, ch=iw*OH/OW; if(ch>ih){ch=ih;cw=ih*OW/OH}
+  x.drawImage(img,(iw-cw)/2,(ih-ch)/2,cw,ch,0,0,OW,OH);
+  const vg=x.createRadialGradient(OW/2,OH/2,OH*.38,OW/2,OH/2,OH*.72);vg.addColorStop(0,'rgba(228,58,110,0)');vg.addColorStop(.7,'rgba(228,58,110,.35)');vg.addColorStop(1,'rgba(228,58,110,.95)');
+  x.fillStyle=vg;x.fillRect(0,0,OW,OH);
+  const b=26; x.fillStyle='#e43a6e'; x.fillRect(0,0,OW,b);x.fillRect(0,OH-b,OW,b);x.fillRect(0,0,b,OH);x.fillRect(OW-b,0,b,OH);
+  x.save();x.globalAlpha=.16;x.globalCompositeOperation='overlay';for(let yy=0;yy<OH;yy+=160)for(let xx=0;xx<OW;xx+=160)x.drawImage(gC,xx,yy);x.restore();
+  const lines=[CONFIG.live,CONFIG.date,CONFIG.venue];
+  x.font='800 44px "Shippori Mincho B1",serif'; x.textBaseline='top';
+  const lw=Math.max(...lines.map(l=>x.measureText(l).width))+48, lh=58, bh=lines.length*lh+30, bx=56, by=OH-56-bh;
+  x.fillStyle='rgba(255,255,255,.8)'; x.fillRect(bx,by,lw,bh); x.strokeStyle='#b2181e'; x.lineWidth=5; x.strokeRect(bx,by,lw,bh);
+  x.fillStyle='#b2181e'; lines.forEach((l,i)=>{x.font=(i===0?'800 50px':'800 40px')+' "Shippori Mincho B1",serif'; x.fillText(l,bx+24,by+18+i*lh)});
+  x.save(); x.translate(OW-160,170); x.rotate(-.18);
+  x.strokeStyle='#b2181e'; x.fillStyle='rgba(255,255,255,.55)'; x.lineWidth=8; x.beginPath(); x.arc(0,0,98,0,Math.PI*2); x.fill(); x.stroke();
+  x.lineWidth=3; x.beginPath(); x.arc(0,0,84,0,Math.PI*2); x.stroke();
+  x.fillStyle='#b2181e'; x.textAlign='center'; x.textBaseline='middle';
+  x.font='800 62px "Shippori Mincho B1",serif'; x.fillText('来場',0,-12);
+  x.font='800 26px "Shippori Mincho B1",serif'; x.fillText(CONFIG.date.replace(/^20/,''),0,44); x.restore();
+  if(CONFIG.organizer){x.font='700 30px "Shippori Mincho B1",serif';x.textAlign='right';x.textBaseline='bottom';x.fillStyle='#fff';x.fillText('@'+CONFIG.organizer,OW-56,OH-56)}
+  return out;
+}
+function postText(){
+  let t=`${CONFIG.live}に行ってきました！\n`;
+  if(label>=0){const u=CONFIG.units[label]; t+=`${u.name}${u.x?` @${u.x}`:''}\n`}
+  t+=`#${CONFIG.hashtag}`; if(CONFIG.organizer) t+=` @${CONFIG.organizer}`; return t;
+}
+let shotBlob=null;
+$('#shoot').addEventListener('click',async()=>{
+  try{
+    const b64=await XR8.CanvasScreenshot.takeScreenshot();
+    const img=await loadImg('data:image/jpeg;base64,'+b64);
+    compose(img).toBlob(b=>{shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b);
+      $('#shot').src=shotURL; $('#saveBtn').href=shotURL; $('#shotSheet').hidden=false;},'image/jpeg',.92);
+  }catch(err){ console.error(err); }
+});
+$('#retakeBtn').addEventListener('click',()=>{$('#shotSheet').hidden=true});
+$('#postBtn').addEventListener('click',async()=>{
+  const file=new File([shotBlob],'honmaru3.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],text:postText()}); return; }catch(e){ if(e.name==='AbortError') return; }
+  }
+  $('#shareNote').textContent='画像を保存してから、開いたXの投稿画面に添付してください。';
+  const u='https://x.com/intent/post?text='+encodeURIComponent(postText()); const w=window.open(u,'_blank'); if(!w) location.href=u;
+});
+}
+</script>
+</body>
+</html>
