@@ -189,8 +189,8 @@ $('#chips').addEventListener('click',e=>{
 const loadImg = src => new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 const assets = Promise.all(['lantern_title.jpg','lantern_blank.jpg','hole.webp'].map(loadImg));
 const fontsReady = Promise.all([
-  document.fonts.load('800 40px "Shippori Mincho B1"'),
-  document.fonts.load('40px "Yuji Syuku"', CONFIG.units.map(u=>u.name).join(''))
+  document.fonts.load('800 40px "Shippori Mincho B1"', CONFIG.date+CONFIG.venue+CONFIG.live),
+  document.fonts.load('40px "Yuji Syuku"', CONFIG.live+CONFIG.units.map(u=>u.name).join(''))
 ]).catch(()=>{});
 
 // ---------- lantern ----------
@@ -561,6 +561,74 @@ function stepFlora(t,now,px){
   }
 }
 
+// ---------- title card: 「本丸3」 is brushed in large over the flyer, holds, then bursts into sparks and the lantern comes out ----------
+const TD=1.55;  // the lantern timeline starts this long after the title
+const TITLE_VS=`varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const TITLE_FS=`
+uniform sampler2D uMap; uniform float uIn; uniform float uOut; uniform float uShine; uniform float uTime; varying vec2 vUv;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){return .5*n(p)+.25*n(p*2.1)+.125*n(p*4.3)+.0625*n(p*8.7);}
+void main(){
+  vec4 tx=texture2D(uMap,vUv); float ink=tx.r, glow=tx.g, sub=tx.b;
+  float nz=fbm(vUv*vec2(9.,4.5));
+  // ink bleeds in from left to right with a ragged edge; it leaves the same way, burning from the edges
+  float th=vUv.x*.75+nz*.25, inE=uIn*1.25-.12;
+  float m=smoothstep(th-.04,th+.0,inE);
+  float edge=smoothstep(th-.09,th-.02,inE)-m;
+  float oth=nz*.85+(1.-vUv.y)*.15, burn=smoothstep(oth-.05,oth,uOut*1.1);
+  float burnE=smoothstep(oth-.16,oth-.05,uOut*1.1)-burn;
+  float vis=m*(1.-burn);
+  vec3 col=mix(vec3(.62,.02,.19),vec3(.86,.08,.30),vUv.y);
+  float sh=smoothstep(.12,0.,abs(vUv.x-vUv.y*.35-uShine))*.9;            // a light sweep across the strokes
+  col+=vec3(1.,.85,.7)*sh;
+  vec3 hot=vec3(1.,.82,.45);
+  float a=ink*vis + ink*(edge+burnE*(1.-burn))*1.2;
+  vec3 c=col*ink*vis + hot*ink*(edge*1.5+burnE*2.);
+  // soft glow behind the letters, and the date line in white
+  float g=glow*.55*m*(1.-uOut);
+  c+=vec3(1.,.55,.6)*g; a=max(a,g*.8);
+  float sv=sub*smoothstep(.45,.85,uIn)*(1.-smoothstep(0.,.4,uOut));
+  c=mix(c,vec3(.22,.06,.12),sv*(1.-ink)); a=max(a,sv);
+  if(a<.004) discard;
+  gl_FragColor=vec4(c/max(a,.001),clamp(a,0.,1.));
+}`;
+let title;
+function titleTex(){
+  const W=1024, H=640, mk=()=>{const c=document.createElement('canvas'); c.width=W; c.height=H; return c};
+  const a=mk(), ax=a.getContext('2d');
+  ax.fillStyle='#fff'; ax.textAlign='center'; ax.textBaseline='middle';
+  let fs=360; ax.font=`${fs}px "Yuji Syuku","Shippori Mincho B1",serif`; while(ax.measureText(CONFIG.live).width>W*.86&&fs>120){fs-=10; ax.font=`${fs}px "Yuji Syuku","Shippori Mincho B1",serif`}
+  ax.fillText(CONFIG.live,W/2,H*.43); ax.strokeStyle='#fff'; ax.lineWidth=fs*.035; ax.lineJoin='round'; ax.strokeText(CONFIG.live,W/2,H*.43);  // a little bolder
+  const g=mk(), gx=g.getContext('2d'); gx.filter='blur(28px)'; gx.drawImage(a,0,0); gx.filter='blur(10px)'; gx.drawImage(a,0,0);
+  const s=mk(), sx=s.getContext('2d'); sx.fillStyle='#fff'; sx.textAlign='center'; sx.textBaseline='middle';
+  sx.font=`800 40px "Shippori Mincho B1",serif`; const line=`${CONFIG.date}　${CONFIG.venue}`;
+  // letter-spaced date line
+  const sp=10, ws=[...line].map(ch=>sx.measureText(ch).width+sp), tw=ws.reduce((p,q)=>p+q,0); let x=W/2-tw/2;
+  [...line].forEach((ch,i)=>{sx.fillText(ch,x+ws[i]/2,H*.85); x+=ws[i]});
+  sx.fillRect(W/2-tw/2,H*.85-38,tw,2); sx.fillRect(W/2-tw/2,H*.85+36,tw,2);
+  const out=mk(), ox=out.getContext('2d'), od=ox.createImageData(W,H);
+  const A=ax.getImageData(0,0,W,H).data, G=gx.getImageData(0,0,W,H).data, S=sx.getImageData(0,0,W,H).data;
+  for(let i=0;i<od.data.length;i+=4){od.data[i]=A[i+3]; od.data[i+1]=G[i+3]; od.data[i+2]=S[i+3]; od.data[i+3]=255}
+  ox.putImageData(od,0,0);
+  const t=new T.CanvasTexture(out); t.anisotropy=4; return t;
+}
+function buildTitle(){
+  title=new T.Mesh(new T.PlaneGeometry(1.2,.75),new T.ShaderMaterial({uniforms:{uMap:{value:titleTex()},uIn:{value:0},uOut:{value:0},uShine:{value:-1},uTime:U.time},
+    vertexShader:TITLE_VS,fragmentShader:TITLE_FS,transparent:true,depthTest:false,depthWrite:false}));
+  title.renderOrder=30; title.frustumCulled=false; title.visible=false; anchor.add(title);
+}
+function stepTitle(tt){
+  const vis=tt<TD+.75; title.visible=vis; if(!vis) return;
+  const u=title.material.uniforms;
+  u.uIn.value=ease(clamp01((tt-.05)/.75)); u.uOut.value=ease(clamp01((tt-(TD-.25))/.7)); u.uShine.value=-.4+1.9*clamp01((tt-.85)/.5);
+  // floats up off the paper, faces the viewer, and swells a little as it bursts
+  const lift=ease(clamp01(tt/.8));
+  title.position.set(0,FLY.lantern.y+.04,.03+.12*lift+.08*smooth(TD-.3,TD+.6,tt));
+  title.scale.setScalar((1.12-.12*ease(clamp01(tt/.9)))*(1+.25*smooth(TD-.25,TD+.75,tt)));
+  title.rotation.x=-.12*lift;  // leans back a touch, toward a viewer holding the phone below
+}
+
 function buildScene(){
   T = THREE;
   renderer.outputEncoding = T.sRGBEncoding;
@@ -621,7 +689,7 @@ function buildScene(){
   sparks=pointsSys(70,radial([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.6)'],[1,'rgba(255,255,255,0)']]),true,false); anchor.add(sparks);
   petals=new T.InstancedMesh(petalGeo(),new T.MeshStandardMaterial({map:petalTex(),side:T.DoubleSide,roughness:.55}),40);
   petals.frustumCulled=false; petals.userData.p=Array.from({length:40},()=>({life:1,max:1,dead:true})); anchor.add(petals);
-  buildFlora();
+  buildFlora(); buildTitle();
   setLabel();
   if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body,flora};
 }
@@ -691,6 +759,9 @@ function stepParticles(dt,t,live){
 function burst(kind){
   if(kind==='hole'){let n=0; for(const p of sparks.userData.p){ if(n++>45) break; spawnSpark(p,'hole'); p.tw=false }}
   else if(kind==='flowers'){ for(const p of mimosa.userData.p) spawnMimosa(p,true); petals.userData.p.forEach((p,i)=>{ if(i<30) spawnPetal(p,true) }) }
+  else if(kind==='title'){ // the brushed letters scatter into sparks
+    for(const p of sparks.userData.p){ spawnSpark(p,'hole'); p.tw=false; const a=rnd(0,7);
+      p.x=FLY.lantern.x+rnd(-.42,.42); p.y=FLY.lantern.y+.04+rnd(-.14,.18); p.z=.15; p.vx=(p.x-FLY.lantern.x)*rnd(.6,1.6)+Math.cos(a)*.05; p.vy=rnd(-.05,.15); p.vz=rnd(.05,.3); p.max=rnd(.9,1.8); p.size=rnd(.006,.014); p.c=Math.random()<.6?[1,.35,.5]:[1,.8,.5] } }
   else if(kind==='twinkle'){let n=0; for(const p of sparks.userData.p){ if(!p.dead) continue; if(n++>14) break; spawnSpark(p,'drift'); p.tw=true; p.vy*=2.5 }}
 }
 
@@ -716,15 +787,18 @@ function animate(){
   U.time.value=now;
   if(!anchor||!anchor.visible) return;
   // freeMode skips the paper opening and starts with the lantern already out
-  let t=(now-popT)+(freeMode?.75:0); const paper=!freeMode;
-  if(devtest&&window.__t!=null) t=window.__t;  // PC test: freeze the timeline
+  let tt=now-popT; const paper=!freeMode;
+  if(devtest&&window.__t!=null) tt=window.__t;  // PC test: freeze the timeline
+  // the title card comes first; the lantern timeline t starts TD later
+  stepTitle(tt); if(!bursts.title&&tt>TD-.15){bursts.title=1; burst('title')}
+  let t=tt-TD+(freeMode?.75:0);
   if(!bursts.hole&&t>.45&&paper){bursts.hole=1; burst('hole')}
   if(!bursts.fl&&t>.95){bursts.fl=1; burst('flowers')}
 
   // 1) the print sinks away and a glowing hole opens like an iris, 2) the folded lantern rises out,
   // 3) it unfolds with a little overshoot and lights up, 4) the hole closes and the paper is whole again
   const iris=paper?ease(smooth(.2,.55,t))*(1-smooth(1.15,1.55,t)):0;
-  patch.material.uniforms.uOpacity.value=paper?smooth(.1,.45,t):0; patch.material.uniforms.uIris.value=iris;
+  patch.material.uniforms.uOpacity.value=paper?smooth(0,.35,tt):0;  // the printed lantern fades to clean paper under the title patch.material.uniforms.uIris.value=iris;
   cavGrp.visible=iris>.002; cavGrp.scale.set(Math.max(iris,.001),Math.max(iris,.001),1);
   rimGlow.material.opacity=paper?smooth(.1,.35,t)*(1-smooth(1.1,1.55,t))*(.85+.15*Math.sin(now*14)):0;
   hider.visible=paper;
