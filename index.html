@@ -586,35 +586,40 @@ void main(){
   float a=ink*vis + ink*(edge+burnE*(1.-burn))*1.2;
   vec3 c=col*ink*vis + hot*ink*(edge*1.5+burnE*2.);
   // soft glow behind the letters, and the date line in white
-  float g=glow*.55*m*(1.-uOut);
-  c+=vec3(1.,.55,.6)*g; a=max(a,g*.8);
+  float g=glow*m*(1.-uOut);
+  vec3 haze=vec3(1.,.93,.95);
+  c=c+haze*g*.85*(1.-a); a=a+g*.85*(1.-a);
   float sv=sub*smoothstep(.45,.85,uIn)*(1.-smoothstep(0.,.4,uOut));
   c=mix(c,vec3(.22,.06,.12),sv*(1.-ink)); a=max(a,sv);
   if(a<.004) discard;
   gl_FragColor=vec4(c/max(a,.001),clamp(a,0.,1.));
 }`;
 let title;
-function titleTex(){
+function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
   const W=1024, H=640, mk=()=>{const c=document.createElement('canvas'); c.width=W; c.height=H; return c};
   const a=mk(), ax=a.getContext('2d');
   ax.fillStyle='#fff'; ax.textAlign='center'; ax.textBaseline='middle';
-  let fs=360; ax.font=`${fs}px "Yuji Syuku","Shippori Mincho B1",serif`; while(ax.measureText(CONFIG.live).width>W*.86&&fs>120){fs-=10; ax.font=`${fs}px "Yuji Syuku","Shippori Mincho B1",serif`}
-  ax.fillText(CONFIG.live,W/2,H*.43); ax.strokeStyle='#fff'; ax.lineWidth=fs*.035; ax.lineJoin='round'; ax.strokeText(CONFIG.live,W/2,H*.43);  // a little bolder
-  const g=mk(), gx=g.getContext('2d'); gx.filter='blur(28px)'; gx.drawImage(a,0,0); gx.filter='blur(10px)'; gx.drawImage(a,0,0);
+  let fs=360; ax.font=`${fs}px "Yuji Syuku","Shippori Mincho B1",serif`; while(ax.measureText(name).width>W*.9&&fs>120){fs-=10; ax.font=`${fs}px "Yuji Syuku","Shippori Mincho B1",serif`}
+  ax.fillText(name,W/2,H*.43); ax.strokeStyle='#fff'; ax.lineWidth=fs*.035; ax.lineJoin='round'; ax.strokeText(name,W/2,H*.43);  // a little bolder
   const s=mk(), sx=s.getContext('2d'); sx.fillStyle='#fff'; sx.textAlign='center'; sx.textBaseline='middle';
-  sx.font=`800 40px "Shippori Mincho B1",serif`; const line=`${CONFIG.date}　${CONFIG.venue}`;
+  sx.font=`800 40px "Shippori Mincho B1",serif`;
   // letter-spaced date line
   const sp=10, ws=[...line].map(ch=>sx.measureText(ch).width+sp), tw=ws.reduce((p,q)=>p+q,0); let x=W/2-tw/2;
   [...line].forEach((ch,i)=>{sx.fillText(ch,x+ws[i]/2,H*.85); x+=ws[i]});
   sx.fillRect(W/2-tw/2,H*.85-38,tw,2); sx.fillRect(W/2-tw/2,H*.85+36,tw,2);
+  // a soft haze around the letters and the date line, so they read even over the lantern
+  const g=mk(), gx=g.getContext('2d'); gx.filter='blur(34px)'; gx.drawImage(a,0,0); gx.drawImage(a,0,0); gx.drawImage(s,0,0); gx.filter='blur(14px)'; gx.drawImage(a,0,0); gx.drawImage(s,0,0);
   const out=mk(), ox=out.getContext('2d'), od=ox.createImageData(W,H);
   const A=ax.getImageData(0,0,W,H).data, G=gx.getImageData(0,0,W,H).data, S=sx.getImageData(0,0,W,H).data;
   for(let i=0;i<od.data.length;i+=4){od.data[i]=A[i+3]; od.data[i+1]=G[i+3]; od.data[i+2]=S[i+3]; od.data[i+3]=255}
   ox.putImageData(od,0,0);
   const t=new T.CanvasTexture(out); t.anisotropy=4; return t;
 }
+// one texture per name, made the first time it is needed
+const titleCache={};
+function titleTexFor(i){ if(!titleCache[i]) titleCache[i]=i<0?titleTex():titleTex(CONFIG.units[i].name,`${CONFIG.live}　${CONFIG.date}`); return titleCache[i]; }
 function buildTitle(){
-  title=new T.Mesh(new T.PlaneGeometry(1.2,.75),new T.ShaderMaterial({uniforms:{uMap:{value:titleTex()},uIn:{value:0},uOut:{value:0},uShine:{value:-1},uTime:U.time},
+  title=new T.Mesh(new T.PlaneGeometry(1.2,.75),new T.ShaderMaterial({uniforms:{uMap:{value:titleTexFor(-1)},uIn:{value:0},uOut:{value:0},uShine:{value:-1},uTime:U.time},
     vertexShader:TITLE_VS,fragmentShader:TITLE_FS,transparent:true,depthTest:false,depthWrite:false}));
   title.renderOrder=30; title.frustumCulled=false; title.visible=false; anchor.add(title);
 }
@@ -776,9 +781,15 @@ function stepSwing(dt,now,live){
   sw.tvx+=(-kt*sw.tx-ct*sw.tvx-ax*1.1)*dt; sw.tx+=sw.tvx*dt;
 }
 
-function pop(){popT=performance.now()/1000; bursts={}; Object.keys(sw).forEach(k=>sw[k]=0);
+function pop(){popT=performance.now()/1000; bursts={}; unitT0=-10; unitBurst=true; Object.keys(sw).forEach(k=>sw[k]=0);
   if(sparks){for(const s of [mimosa,sparks,petals]) for(const p of s.userData.p) p.dead=true}}
-function spin(){ if(!anchor||!anchor.visible){ setLabel(); return } spinT=performance.now()/1000; pendingLabel=true; }
+let unitT0=-10, unitBurst=true;
+function spin(){
+  if(!anchor||!anchor.visible){ setLabel(); return }
+  const now=performance.now()/1000;
+  if(now-popT<TD+1.6){ spinT=now; pendingLabel=true; return }   // still in the opening: just turn
+  title.material.uniforms.uMap.value=titleTexFor(label); unitT0=now; unitBurst=false; pendingLabel=true; spinT=-10;
+}
 
 let last=0;
 const _c=new THREE.Vector3(), _db=new THREE.Vector2(), _cam=new THREE.Vector3(); let face=0;
@@ -790,7 +801,11 @@ function animate(){
   let tt=now-popT; const paper=!freeMode;
   if(devtest&&window.__t!=null) tt=window.__t;  // PC test: freeze the timeline
   // the title card comes first; the lantern timeline t starts TD later
-  stepTitle(tt); if(!bursts.title&&tt>TD-.15){bursts.title=1; burst('title')}
+  // a chosen name's title card (after the opening); when it bursts, the lantern turns to the new name
+  let ut=now-unitT0; if(devtest&&window.__ut!=null) ut=window.__ut;
+  if(ut<TD+.75){ stepTitle(ut); if(!unitBurst&&ut>TD-.15){unitBurst=true; burst('title'); spinT=now} }
+  else stepTitle(tt);
+  if(!bursts.title&&tt>TD-.15){bursts.title=1; burst('title')}
   let t=tt-TD+(freeMode?.75:0);
   if(!bursts.hole&&t>.45&&paper){bursts.hole=1; burst('hole')}
   if(!bursts.fl&&t>.95){bursts.fl=1; burst('flowers')}
@@ -827,7 +842,7 @@ function animate(){
   const want=Math.atan2(_cam.x,_cam.z); let dA=want-face; dA=Math.atan2(Math.sin(dA),Math.cos(dA)); face+=dA*Math.min(1,dt*5);
   let ry=face+Math.sin(now*.55)*.07*straight;
   const s=(now-spinT)/1.1; if(s>=0&&s<=1){ ry+=easeIO(s)*Math.PI*2; if(pendingLabel&&s>.5){pendingLabel=false; setLabel(); burst('twinkle')} }
-  else if(pendingLabel){pendingLabel=false; setLabel()}
+  else if(pendingLabel&&unitBurst){pendingLabel=false; setLabel()}
   lantern.rotation.y=ry;
 
   body.getWorldPosition(_c); anchor.worldToLocal(_c); U.lightPos.value.copy(_c);
