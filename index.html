@@ -42,7 +42,7 @@ button{font:inherit;cursor:pointer;border:0}
 <section id="start">
   <img class="tt" src="title.webp" alt="本丸3">
   <div class="stamp">2027.1.14<br>早稲田クローバースタジオ</div>
-  <p class="lead">フライヤーにカメラを向けると、<br>描かれた提灯が飛び出します。<br><span style="font-size:14px">撮った写真に、よかった組の丸をつけて投稿できます。</span></p>
+  <p class="lead">フライヤーにカメラを向けると、<br>描かれた提灯が飛び出します。</p>
   <button class="go" id="goBtn" disabled>読み込み中…</button>
   <div id="pcOnly" hidden><p class="lead">このページはスマホ専用です。<br>スマホのカメラで読み込んでください。</p><img src="qr.png" alt="このページのQRコード" width="200" height="200" style="display:block;margin:6px auto 0;border:6px solid #fff"></div>
   <p class="small">カメラの許可を求められたら「許可」を押してください。XやLINEの中で開いた場合は、SafariかChromeで開き直してください。</p>
@@ -95,12 +95,13 @@ button{font:inherit;cursor:pointer;border:0}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(20,6,12,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px);gap:12px}
 .shotsheet{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(20,6,12,.96);padding-bottom:0}
 .shotsheet .btns{position:sticky;bottom:0;width:calc(100% + 36px);padding:12px 18px calc(env(safe-area-inset-bottom) + 12px);background:#1a0810;box-shadow:0 -10px 16px rgba(26,8,16,.9)}
-.pick{width:min(100%,420px)}
-.pl{display:block;color:#fff;font-size:13px;font-weight:700;margin:4px 2px 6px}
-.picks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.picks .chip{font-size:14px;padding:8px 12px;min-height:40px}
-.picks .chip[aria-pressed=true]{background:#fff;color:#cd1834;box-shadow:inset 0 0 0 3px #cd1834}
-#comment{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:0;background:#fff;color:var(--ink)}
+.sw{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:15px;min-height:44px;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{width:50px;height:30px;border-radius:999px;background:#6b5560;position:relative;transition:background .2s;flex:none}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw input:checked+span{background:var(--pink)}
+.sw input:checked+span::after{transform:translateX(20px)}
+.sw input:focus-visible+span{outline:3px solid #ffd84a;outline-offset:3px}
 .tag{color:#ffd1de;font-size:13px;font-weight:700}
 #shot{max-width:100%;max-height:52vh;flex:none;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-touch-callout:default}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
@@ -113,16 +114,11 @@ button{font:inherit;cursor:pointer;border:0}
 </style>
 <div class="sheet shotsheet" id="shotSheet" hidden>
   <img id="shot" alt="撮影した画像">
-  <div class="pick">
-    <div class="pl" id="pickLbl">よかったユニットに丸をつける（いくつでも）</div>
-    <div class="picks" id="picks"></div>
-    <label class="pl" for="comment">ひとこと感想（なくてもOK・画像に入ります）</label>
-    <input id="comment" maxlength="24" placeholder="例：全組おもしろかった！" autocomplete="off" enterkeyhint="done">
-  </div>
+  <label class="sw"><input type="checkbox" id="koubanSw" checked><span></span>香盤表を入れる</label>
   <p id="shareNote">画像を長押しでも保存できます。</p>
   <div class="btns">
     <button class="b x" id="postBtn">Xに投稿する</button>
-    <a class="b" id="saveBtn" download="honmaru3.jpg">保存</a>
+    <button class="b" id="saveBtn">保存</button>
     <button class="b" id="retakeBtn">撮り直す</button>
   </div>
   <a class="tag" id="tagLink" target="_blank" rel="noopener"></a>
@@ -764,99 +760,129 @@ function addGlow(x,OW,OH,L){
   g.addColorStop(0,'rgba(255,190,130,.14)'); g.addColorStop(1,'rgba(255,150,120,0)'); x.globalAlpha=1; x.fillStyle=g; x.fillRect(0,0,OW,OH);
   x.restore();
 }
-// ---- the photo is made like the survey sheet people already post: title, line-up, circled favourites, a comment, a stamp ----
-// before the show day it says 行きます (a preview post that helps sell the show); from the day on it says 来場
+// ---- the photo: an instant-film print. Off-white frame, film colour + grain + light leak, an orange date stamp,
+// small type in the margin (title, date, venue, optional line-up) and a vermilion seal: 行きます before the show, 来場 from the day.
 const EVENT=(()=>{const [y,m,d]=CONFIG.date.split('.').map(Number);return {y,m,d}})();
 function shotMode(){
   if(devtest&&/pre/.test(location.hash)) return 'pre'; if(devtest&&/day/.test(location.hash)) return 'day';
   const n=new Date(), ev=new Date(EVENT.y,EVENT.m-1,EVENT.d), today=new Date(n.getFullYear(),n.getMonth(),n.getDate());
   return today<ev?'pre':today.getTime()===ev.getTime()?'day':'after';
 }
-const picks=new Set(); let shotImg=null, shotL=null, shotBlob=null, shotTime=null;
-const MINCHO='"Shippori Mincho B1","Hiragino Mincho ProN",serif', BRUSH='"Yuji Syuku","Shippori Mincho B1",serif';
-function wobblyCircle(x,cx,cy,rx,ry,seed){ // a red-pen circle drawn by hand
-  x.save(); x.strokeStyle='rgba(205,24,52,.9)'; x.lineWidth=5; x.lineCap='round'; x.beginPath();
-  const turns=1.12, N=60, a0=seed*6.28;
-  for(let i=0;i<=N;i++){const t=i/N, a=a0+t*turns*Math.PI*2, w=1+.06*Math.sin(t*9+seed*20)+.04*t;
-    const px=cx+Math.cos(a)*rx*w, py=cy+Math.sin(a)*ry*w; i?x.lineTo(px,py):x.moveTo(px,py)}
-  x.stroke(); x.restore();
-}
-function fitText(x,txt,font,size,maxW){let s=size; do{x.font=`${font.w} ${s}px ${font.f}`; if(x.measureText(txt).width<=maxW) break; s-=1}while(s>12); return s}
-function compose(img,L,mode,comment){
-  const OW=1080, OH=1440, out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
-  // photo, full bleed, with the lantern placed in the upper part so the sheet does not cover it
-  const iw=img.width, ih=img.height; let cw=iw, ch=iw*OH/OW; if(ch>ih){ch=ih;cw=ih*OW/OH}
-  let oy=(ih-ch)/2; if(L) oy=Math.min(ih-ch,Math.max(0,L.y*ih-ch*.37));
-  const ox=(iw-cw)/2;
-  x.drawImage(img,ox,oy,cw,ch,0,0,OW,OH);
-  if(L) addGlow(x,OW,OH,{x:(L.x*iw-ox)/cw, y:(L.y*ih-oy)/ch, r:L.r*ih/ch});
-  const vg=x.createRadialGradient(OW/2,OH*.4,OH*.36,OW/2,OH*.45,OH*.75);vg.addColorStop(0,'rgba(228,58,110,0)');vg.addColorStop(.7,'rgba(228,58,110,.3)');vg.addColorStop(1,'rgba(228,58,110,.9)');
-  x.fillStyle=vg;x.fillRect(0,0,OW,OH);
-  const b=24; x.fillStyle='#e43a6e'; x.fillRect(0,0,OW,b);x.fillRect(0,OH-b,OW,b);x.fillRect(0,0,b,OH);x.fillRect(OW-b,0,b,OH);
+let shotImg=null, shotL=null, shotBlob=null, shotTime=null, kouban=true;
+const MINCHO='"Shippori Mincho B1","Hiragino Mincho ProN",serif';
+const INK='#2b1d22', PAPER='#f5f1ea';
 
-  // the sheet
-  const units=CONFIG.units, rows=Math.ceil(units.length/2), rh=56, pad=34;
-  const SW=OW-120, SH=150+rows*rh+(comment?92:28)+pad, sx=60, sy=OH-56-SH;
-  x.save(); x.translate(sx+SW/2,sy+SH/2); x.rotate(-.012); x.translate(-SW/2,-SH/2);
-  x.shadowColor='rgba(0,0,0,.35)'; x.shadowBlur=24; x.shadowOffsetY=8; x.fillStyle='#fdfbf8'; x.fillRect(0,0,SW,SH); x.shadowColor='transparent';
-  x.save(); x.globalAlpha=.1; x.globalCompositeOperation='multiply'; for(let yy=0;yy<SH;yy+=160)for(let xx=0;xx<SW;xx+=160)x.drawImage(gC,xx,yy); x.restore();
-  x.fillStyle='#2a1420'; x.textBaseline='alphabetic'; x.textAlign='center';
-  x.font=`800 58px ${MINCHO}`; x.fillText(`『${CONFIG.live}』`,SW/2,pad+52);
-  x.font=`700 24px ${MINCHO}`; x.fillText(`${CONFIG.date}　${CONFIG.venue}`,SW/2,pad+90);
-  x.font=`700 19px ${MINCHO}`; x.fillStyle='#6b4a57';
-  x.fillText(mode==='pre'?'楽しみなユニットに丸をつけました':'本日はご来場いただきありがとうございました',SW/2,pad+118);
-  // line-up table, two columns
-  const tx=pad, ty=pad+134, colW=(SW-2*pad)/2;
-  x.fillStyle='#2a1420'; x.fillRect(tx,ty-6,SW-2*pad,5);
-  units.forEach((u,i)=>{
-    const c=i<rows?0:1, r=i<rows?i:i-rows, cx0=tx+c*colW, cy0=ty+r*rh;
-    if(r%2===1){x.fillStyle='rgba(42,20,32,.06)'; x.fillRect(cx0,cy0,colW,rh)}
-    x.strokeStyle='rgba(42,20,32,.35)'; x.lineWidth=1.5; x.strokeRect(cx0,cy0,colW,rh);
-    x.fillStyle='#2a1420'; x.textAlign='center'; x.textBaseline='middle';
-    const s=fitText(x,u.name,{w:800,f:MINCHO},30,colW-70); x.fillText(u.name,cx0+colW/2,cy0+rh/2+1);
-    if(picks.has(i)){const tw=x.measureText(u.name).width; wobblyCircle(x,cx0+colW/2,cy0+rh/2,tw/2+22,rh/2-4,(i*.37)%1)}
-  });
-  const tb=ty+rows*rh; x.fillStyle='#2a1420'; x.fillRect(tx,tb+1,SW-2*pad,5);
-  if(comment){ // handwritten comment in red pen
-    x.textAlign='left'; x.textBaseline='middle'; x.fillStyle='#6b4a57'; x.font=`700 20px ${MINCHO}`; x.fillText('ひとこと',tx,tb+50);
-    x.fillStyle='rgba(205,24,52,.92)'; fitText(x,comment,{w:400,f:BRUSH},40,SW-2*pad-110); x.fillText(comment,tx+100,tb+52);
-    x.strokeStyle='rgba(42,20,32,.3)'; x.setLineDash([6,6]); x.beginPath(); x.moveTo(tx+96,tb+78); x.lineTo(SW-pad,tb+78); x.stroke(); x.setLineDash([]);
+// film look on the photo pixels: soft S-curve, lifted blacks, warm highlights, teal shadows, a little less saturation
+function filmGrade(x,w,h){
+  const d=x.getImageData(0,0,w,h), p=d.data;
+  const lut=new Float32Array(256); for(let i=0;i<256;i++){const v=i/255, s=v*v*(3-2*v); lut[i]=.03+(v*.5+s*.5)*.95}
+  for(let i=0;i<p.length;i+=4){
+    let r=lut[p[i]], g=lut[p[i+1]], b=lut[p[i+2]];
+    const l=.3*r+.59*g+.11*b;
+    r+= .035*l-.02*(1-l); g+= .01*l; b+= -.035*l+.035*(1-l);
+    r=l+(r-l)*.97; g=l+(g-l)*.97; b=l+(b-l)*.97;
+    p[i]=r*255; p[i+1]=g*255; p[i+2]=b*255;
   }
-  x.restore();
+  x.putImageData(d,0,0);
+}
+// seven-segment digits, like the date a disposable camera burns into the corner
+const SEG7={'0':'abcdef','1':'bc','2':'abdeg','3':'abcdg','4':'bcfg','5':'acdfg','6':'acdefg','7':'abc','8':'abcdefg','9':'abcdfg'};
+function sevenSeg(x,txt,px,py,h){
+  const w=h*.52, t=h*.12, gap=h*.3;
+  x.save(); x.fillStyle='#ffa043'; x.shadowColor='rgba(255,90,0,.95)'; x.shadowBlur=h*.35; x.globalAlpha=.92;
+  let cx=px;
+  for(const ch of txt){
+    if(ch===' '){cx+=w*.7; continue}
+    if(ch==="'"){x.fillRect(cx,py,t*.8,h*.28); cx+=t*2.2; continue}
+    const on=SEG7[ch]||'', sk=h*.1; // slight italic
+    const seg=(name,x0,y0,x1,y1)=>{ if(!on.includes(name)) return;
+      const dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L, nx=-uy*t/2, ny=ux*t/2, e=t*.5;
+      x.beginPath(); x.moveTo(x0,y0); x.lineTo(x0+ux*e+nx,y0+uy*e+ny); x.lineTo(x1-ux*e+nx,y1-uy*e+ny); x.lineTo(x1,y1);
+      x.lineTo(x1-ux*e-nx,y1-uy*e-ny); x.lineTo(x0+ux*e-nx,y0+uy*e-ny); x.closePath(); x.fill() };
+    const X=(fx,fy)=>cx+fx*w+(1-fy)*sk, Y=fy=>py+fy*h, m=t*.35;
+    seg('a',X(0,0)+m,Y(0),X(1,0)-m,Y(0)); seg('g',X(0,.5)+m,Y(.5),X(1,.5)-m,Y(.5)); seg('d',X(0,1)+m,Y(1),X(1,1)-m,Y(1));
+    seg('f',X(0,0),Y(0)+m,X(0,.5),Y(.5)-m); seg('b',X(1,0),Y(0)+m,X(1,.5),Y(.5)-m);
+    seg('e',X(0,.5),Y(.5)+m,X(0,1),Y(1)-m); seg('c',X(1,.5),Y(.5)+m,X(1,1),Y(1)-m);
+    cx+=w+gap;
+  }
+  x.restore(); return cx;
+}
+function seal(x,cx,cy,s,txt){ // vermilion square seal with worn ink
+  const c=document.createElement('canvas'); c.width=c.height=Math.ceil(s*1.2); const k=c.getContext('2d'), o=s*.1;
+  k.fillStyle='#c62a2f'; k.beginPath(); k.roundRect?k.roundRect(o,o,s,s,s*.08):k.rect(o,o,s,s); k.fill();
+  k.globalCompositeOperation='destination-out'; k.fillStyle='#000'; k.textAlign='center'; k.textBaseline='middle';
+  const ch=[...txt], n=ch.length, cols=n>2?2:1, rows=Math.ceil(n/cols), fs=s*(cols>1?.36:.4);
+  k.font=`800 ${fs}px ${MINCHO}`;
+  ch.forEach((t,i)=>{const col=cols-1-Math.floor(i/rows), row=i%rows; // vertical, right column first
+    k.fillText(t,o+s*(cols>1?(col+.5)/cols:.5),o+s*((row+.5)/rows)+fs*.04)});
+  k.lineWidth=s*.035; k.strokeStyle='#000'; k.strokeRect(o+s*.08,o+s*.08,s*.84,s*.84);
+  for(let i=0;i<260;i++){k.globalAlpha=Math.random()*.5; k.beginPath(); k.arc(o+Math.random()*s,o+Math.random()*s,Math.random()*s*.018,0,7); k.fill()}
+  x.save(); x.translate(cx,cy); x.rotate(-.06); x.globalAlpha=.93; x.globalCompositeOperation='multiply'; x.drawImage(c,-c.width/2,-c.height/2); x.restore();
+}
+function spaced(x,txt,px,py,sp){ // letter-spaced text (canvas letterSpacing is not everywhere yet)
+  let cx=px; for(const ch of txt){x.fillText(ch,cx,py); cx+=x.measureText(ch).width+sp} return cx;
+}
+function compose(img,L,mode){
+  const OW=1080, OH=1440, M=54, B=kouban?318:200, PW=OW-2*M, PH=OH-M-B;
+  const out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
+  // paper
+  x.fillStyle=PAPER; x.fillRect(0,0,OW,OH);
+  x.save(); x.globalAlpha=.07; x.globalCompositeOperation='multiply'; for(let yy=0;yy<OH;yy+=160)for(let xx=0;xx<OW;xx+=160)x.drawImage(gC,xx,yy); x.restore();
+  // photo: crop the screenshot so the lantern sits a little above the middle
+  const ph=document.createElement('canvas'); ph.width=PW; ph.height=PH; const p=ph.getContext('2d');
+  const iw=img.width, ih=img.height; let cw=iw, ch=iw*PH/PW; if(ch>ih){ch=ih;cw=ih*PW/PH}
+  let oy=(ih-ch)/2; if(L) oy=Math.min(ih-ch,Math.max(0,L.y*ih-ch*.46));
+  let ox=(iw-cw)/2; if(L) ox=Math.min(iw-cw,Math.max(0,L.x*iw-cw*.5));
+  p.drawImage(img,ox,oy,cw,ch,0,0,PW,PH);
+  if(L) addGlow(p,PW,PH,{x:(L.x*iw-ox)/cw, y:(L.y*ih-oy)/ch, r:L.r*ih/ch});
+  filmGrade(p,PW,PH);
+  // light leak from the top corner in the flyer's pink/orange, a faint one bottom right
+  p.save(); p.globalCompositeOperation='screen';
+  let g=p.createRadialGradient(-PW*.05,PH*.08,0,-PW*.05,PH*.08,PW*.75); g.addColorStop(0,'rgba(255,120,70,.45)'); g.addColorStop(.45,'rgba(240,80,120,.14)'); g.addColorStop(1,'rgba(240,80,120,0)');
+  p.fillStyle=g; p.fillRect(0,0,PW,PH);
+  g=p.createRadialGradient(PW*1.05,PH*.95,0,PW*1.05,PH*.95,PW*.45); g.addColorStop(0,'rgba(255,170,90,.28)'); g.addColorStop(1,'rgba(255,170,90,0)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
+  p.restore();
+  // vignette and grain
+  g=p.createRadialGradient(PW/2,PH*.45,PH*.35,PW/2,PH*.5,PH*.8); g.addColorStop(0,'rgba(20,8,14,0)'); g.addColorStop(1,'rgba(20,8,14,.45)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
+  p.save(); p.globalAlpha=.2; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
+  // date burned into the corner: the day the photo was taken
+  const t=shotTime||new Date();
+  sevenSeg(p,`'${String(t.getFullYear()).slice(2)} ${t.getMonth()+1} ${t.getDate()}`,PW-300,PH-78,40);
+  x.drawImage(ph,M,M);
+  x.fillStyle='rgba(0,0,0,.08)'; x.fillRect(M,M+PH,PW,2); // print edge
 
-  // stamp
-  const t=shotTime||new Date(), dayTxt=`${String(EVENT.y).slice(2)}.${EVENT.m}.${EVENT.d}`;
-  const big=mode==='pre'?'行きます':'来場', small=mode==='day'?`${EVENT.m}.${EVENT.d} ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`:dayTxt;
-  x.save(); x.translate(OW-170,180); x.rotate(-.18); x.globalAlpha=.92;
-  x.strokeStyle='#b2181e'; x.fillStyle='rgba(255,255,255,.6)'; x.lineWidth=8; x.beginPath(); x.arc(0,0,104,0,Math.PI*2); x.fill(); x.stroke();
-  x.lineWidth=3; x.beginPath(); x.arc(0,0,89,0,Math.PI*2); x.stroke();
-  x.fillStyle='#b2181e'; x.textAlign='center'; x.textBaseline='middle';
-  x.font=`800 ${big.length>2?44:64}px ${MINCHO}`; x.fillText(big,0,-12);
-  x.font=`800 ${small.length>8?23:26}px ${MINCHO}`; x.fillText(small,0,46); x.restore();
-  if(CONFIG.organizer){x.font=`700 26px ${MINCHO}`;x.textAlign='right';x.textBaseline='top';x.fillStyle='#fff';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=6;x.fillText('@'+CONFIG.organizer,OW-48,330);x.shadowBlur=0}
+  // margin type
+  const y0=M+PH;
+  x.fillStyle=INK; x.textBaseline='alphabetic'; x.textAlign='left';
+  x.font=`800 64px ${MINCHO}`; x.fillText(CONFIG.live,M+4,y0+92);
+  x.font=`700 22px ${MINCHO}`; x.fillStyle='#7d6670';
+  spaced(x,`${CONFIG.date}　${CONFIG.venue}`,M+6,y0+132,2.5);
+  if(kouban){
+    x.font=`800 17px ${MINCHO}`; x.fillStyle='#c62a2f'; spaced(x,'出演',M+6,y0+178,4);
+    x.font=`700 21px ${MINCHO}`; x.fillStyle='#4a3840';
+    const maxW=PW-190, lh=33; let line='', ly=y0+178, lx=M+56;
+    const names=CONFIG.units.map(u=>u.name);
+    names.forEach((n,i)=>{const piece=(line?'　':'')+n;
+      if(x.measureText(line+piece).width>maxW-(ly===y0+178?50:0)&&line){x.fillText(line,lx,ly); ly+=lh; lx=M+56; line=n}
+      else line+=piece});
+    if(line) x.fillText(line,lx,ly);
+  }
+  seal(x,OW-M-66,y0+(kouban?100:96),112,mode==='pre'?'行きます':'来場');
+  if(CONFIG.organizer){x.font=`700 20px ${MINCHO}`; x.fillStyle='#7d6670'; x.textAlign='right'; x.fillText('@'+CONFIG.organizer,OW-M-4,OH-32)}
   return out;
 }
 function postText(){
-  const mode=shotMode(), comment=$('#comment').value.trim(), sel=[...picks].sort((a,b)=>a-b).map(i=>CONFIG.units[i]);
+  const mode=shotMode();
   let t=mode==='pre'?`${EVENT.m}/${EVENT.d}の${CONFIG.live}に行きます！\n`:`${CONFIG.live}に行ってきました！\n`;
-  if(sel.length) t+=`${mode==='pre'?'楽しみ':'よかった'}→${sel.map(u=>u.x?`${u.name}(@${u.x})`:u.name).join('・')}\n`;
-  if(comment) t+=`「${comment}」\n`;
+  if(label>=0){const u=CONFIG.units[label]; t+=`${u.name}${u.x?` @${u.x}`:''}\n`}
   t+=`#${CONFIG.hashtag}`; if(CONFIG.organizer) t+=` @${CONFIG.organizer}`; return t;
 }
-let renderTimer=0;
 function renderShot(){
   if(!shotImg) return;
-  compose(shotImg,shotL,shotMode(),$('#comment').value.trim()).toBlob(b=>{shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b);
-    $('#shot').src=shotURL; $('#saveBtn').href=shotURL;},'image/jpeg',.92);
+  compose(shotImg,shotL,shotMode()).toBlob(b=>{shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b);
+    $('#shot').src=shotURL;},'image/jpeg',.93);
 }
-function renderPicks(){
-  const pre=shotMode()==='pre';
-  $('#pickLbl').textContent=pre?'楽しみなユニットに丸をつける（いくつでも）':'よかったユニットに丸をつける（いくつでも）';
-  $('#picks').innerHTML=CONFIG.units.map((u,i)=>`<button class="chip" data-i="${i}" aria-pressed="${picks.has(i)}">${esc(u.name)}</button>`).join('');
-}
-$('#picks').addEventListener('click',e=>{const b=e.target.closest('.chip'); if(!b) return; const i=+b.dataset.i;
-  picks.has(i)?picks.delete(i):picks.add(i); b.setAttribute('aria-pressed',String(picks.has(i))); renderShot();});
-$('#comment').addEventListener('input',()=>{clearTimeout(renderTimer); renderTimer=setTimeout(renderShot,250)});
+$('#koubanSw').addEventListener('change',e=>{kouban=e.target.checked; renderShot()});
 $('#tagLink').href='https://x.com/search?q='+encodeURIComponent('#'+CONFIG.hashtag)+'&f=live';
 $('#tagLink').textContent=`#${CONFIG.hashtag} のみんなの投稿を見る`;
 $('#shoot').addEventListener('click',async()=>{
@@ -864,11 +890,23 @@ $('#shoot').addEventListener('click',async()=>{
     shotL=lanternOnScreen(); shotTime=new Date();
     const b64=await XR8.CanvasScreenshot.takeScreenshot();
     shotImg=await loadImg('data:image/jpeg;base64,'+b64);
-    if(label>=0&&!picks.size) picks.add(label);   // the name on the lantern starts circled
-    renderPicks(); renderShot(); $('#shareNote').textContent='画像を長押しでも保存できます。'; $('#shotSheet').hidden=false; $('#shotSheet').scrollTop=0;
+    renderShot(); $('#shareNote').textContent='画像を長押しでも保存できます。'; $('#shotSheet').hidden=false; $('#shotSheet').scrollTop=0;
   }catch(err){ console.error(err); }
 });
 $('#retakeBtn').addEventListener('click',()=>{$('#shotSheet').hidden=true});
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+// save: Android saves straight to the gallery with a download; iOS cannot write to Photos from a web page,
+// so it opens the share sheet with only the image, where 「画像を保存」 is the first choice
+$('#saveBtn').addEventListener('click',async()=>{
+  if(!shotBlob) return;
+  const file=new File([shotBlob],'honmaru3.jpg',{type:'image/jpeg'});
+  if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){
+    $('#shareNote').textContent='「画像を保存」を押すと写真に保存されます。';
+    try{ await navigator.share({files:[file]}); return; }catch(e){ if(e.name==='AbortError') return; }
+  }
+  const a=document.createElement('a'); a.href=shotURL; a.download=`honmaru3_${Date.now()}.jpg`; document.body.appendChild(a); a.click(); a.remove();
+  $('#shareNote').textContent=isIOS?'保存できない場合は、画像を長押しして「写真に追加」を選んでください。':'保存しました。';
+});
 $('#postBtn').addEventListener('click',async()=>{
   const text=postText();
   // X sometimes drops the text when an image is shared to it, so the text is also put on the clipboard
