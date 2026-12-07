@@ -140,6 +140,7 @@ button{font:inherit;cursor:pointer;border:0}
 .shotsheet{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(20,6,12,.96);padding-bottom:0}
 .shotsheet .btns{position:sticky;bottom:0;width:calc(100% + 36px);padding:12px 18px calc(env(safe-area-inset-bottom) + 12px);background:#1a0810;box-shadow:0 -10px 16px rgba(26,8,16,.9)}
 .sw{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:15px;min-height:44px;cursor:pointer}
+.sws{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center}
 .sw input{position:absolute;opacity:0;width:1px;height:1px}
 .sw span{width:50px;height:30px;border-radius:999px;background:#6b5560;position:relative;transition:background .2s;flex:none}
 .sw span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
@@ -157,7 +158,8 @@ button{font:inherit;cursor:pointer;border:0}
 </style>
 <div class="sheet shotsheet" id="shotSheet" hidden>
   <img id="shot" alt="撮影した画像">
-  <label class="sw"><input type="checkbox" id="koubanSw" checked><span></span>香盤表を入れる</label>
+  <div class="sws"><label class="sw"><input type="checkbox" id="frameSw" checked><span></span>白枠をつける</label>
+  <label class="sw" id="koubanLbl"><input type="checkbox" id="koubanSw" checked><span></span>香盤表を入れる</label></div>
   <p id="shareNote">画像を長押しでも保存できます。</p>
   <div class="btns">
     <button class="b main" id="saveBtn">保存</button>
@@ -1101,7 +1103,7 @@ function shotMode(){
   const n=new Date(), ev=new Date(EVENT.y,EVENT.m-1,EVENT.d), today=new Date(n.getFullYear(),n.getMonth(),n.getDate());
   return today<ev?'pre':today.getTime()===ev.getTime()?'day':'after';
 }
-let shotImg=null, shotL=null, shotBlob=null, shotTime=null, kouban=true;
+let shotImg=null, shotL=null, shotBlob=null, shotTime=null, kouban=true, frame=true;
 const MINCHO='"Shippori Mincho B1","Hiragino Mincho ProN",serif';
 const INK='#2b1d22', PAPER='#f5f1ea';
 
@@ -1122,7 +1124,8 @@ function spaced(x,txt,px,py,sp){ // letter-spaced text (canvas letterSpacing is 
   let cx=px; for(const ch of txt){x.fillText(ch,cx,py); cx+=x.measureText(ch).width+sp} return cx;
 }
 function compose(img,L,mode){
-  const OW=1080, OH=1440, M=54, B=kouban?470:200, PW=OW-2*M, PH=OH-M-B;
+  // frame=false: the photo alone, full 3:4 (no white border, no text)
+  const OW=1080, OH=1440, M=frame?54:0, B=frame?(kouban?470:200):0, PW=OW-2*M, PH=OH-M-B;
   const out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
   // paper
   x.fillStyle=PAPER; x.fillRect(0,0,OW,OH);
@@ -1146,6 +1149,7 @@ function compose(img,L,mode){
   // vignette and grain
   g=p.createRadialGradient(PW/2,PH*.45,PH*.35,PW/2,PH*.5,PH*.8); g.addColorStop(0,'rgba(20,8,14,0)'); g.addColorStop(1,'rgba(20,8,14,.45)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
   p.save(); p.globalAlpha=.2; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
+  if(!frame) return ph;
   x.drawImage(ph,M,M);
   x.fillStyle='rgba(0,0,0,.08)'; x.fillRect(M,M+PH,PW,2); // print edge
 
@@ -1185,6 +1189,7 @@ function renderShot(){
     $('#shot').src=shotURL;},'image/jpeg',.93);
 }
 $('#koubanSw').addEventListener('change',e=>{kouban=e.target.checked; renderShot()});
+$('#frameSw').addEventListener('change',e=>{frame=e.target.checked; $('#koubanLbl').hidden=!frame; renderShot()});
 $('#shoot').addEventListener('click',async()=>{
   try{
     shotL=lanternOnScreen(); shotTime=new Date();
