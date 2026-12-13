@@ -292,18 +292,21 @@ function nameArt(txt){
     x.fillStyle=x.strokeStyle=ink; x.lineWidth=cell*.045; x.strokeText(k,0,0); x.fillText(k,0,0); x.restore()});
   return c;
 }
-function lanternTexture(){
-  if(label<0) return imgs[0];
-  const base=imgs[1], c=document.createElement('canvas'); c.width=base.width; c.height=base.height;
-  const x=c.getContext('2d'); x.drawImage(base,0,0);
-  const art=nameArt(CONFIG.units[label].name), th=c.height*.8, tw=Math.min(th*art.width/art.height, c.width*.2);
-  x.drawImage(art,c.width/2-tw/2,(c.height-th)/2,tw,th);
-  return c;
+// the lantern paper: the flyer's art for 本丸3, blank paper + a small name texture drawn over it (in BODY_FS) for a unit.
+// (composing a new 2048px texture per name and uploading it made every name change stutter)
+let bodyTex=null; const artCache={};
+function artFor(i){
+  if(!artCache[i]){ const art=nameArt(CONFIG.units[i].name), W=imgs[1].width, H=imgs[1].height, th=H*.8, tw=Math.min(th*art.width/art.height, W*.2);
+    const t=new THREE.CanvasTexture(art); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; t.premultiplyAlpha=true;
+    artCache[i]={t, r:new THREE.Vector4(.5-tw/W/2,.1,.5+tw/W/2,.9)} }
+  return artCache[i];
 }
 function setLabel(){
   if(!body) return;
-  const t=new THREE.Texture(lanternTexture()); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; t.needsUpdate=true;
-  const u=body.material.uniforms.uMap, old=u.value; u.value=t; if(old) old.dispose();
+  if(!bodyTex) bodyTex=[imgs[0],imgs[1]].map(im=>{const t=new THREE.Texture(im); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; t.needsUpdate=true; return t});
+  const u=body.material.uniforms;
+  u.uMap.value=bodyTex[label<0?0:1]; u.uArtOn.value=label<0?0:1;
+  if(label>=0){const a=artFor(label); u.uArt.value=a.t; u.uArtR.value.copy(a.r)}
 }
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c); if(srgb) t.encoding=THREE.sRGBEncoding; return t}
@@ -335,10 +338,15 @@ function makeBody(){
 }
 function foldBody(f){
   const g=bodyGeo, {prof,P}=g.userData; if(Math.abs(g.userData.f-f)<1e-4) return; g.userData.f=f;
-  const hs=foldH(f), a=.012+.075*Math.pow(clamp01(1-f),1.5), sq=f>1?1/Math.sqrt(hs):1, pos=g.attributes.position.array;
+  const hs=foldH(f), a=.012+.075*Math.pow(clamp01(1-f),1.5), sq=f>1?1/Math.sqrt(hs):1, pos=g.attributes.position.array, nor=g.attributes.normal.array;
+  // the profile (radius, height) and its normal; the lathe just turns it around the axis (cheaper than computeVertexNormals)
+  const pr=g.userData.pr||(g.userData.pr=new Float32Array(P*4));
+  for(let j=0;j<P;j++){const p=prof[j]; pr[j*4]=p.r*(1+a*p.s)*sq; pr[j*4+1]=(-1.25+2.5*p.t)*hs}
+  for(let j=0;j<P;j++){const j0=Math.max(0,j-1), j1=Math.min(P-1,j+1), dr=pr[j1*4]-pr[j0*4], dy=pr[j1*4+1]-pr[j0*4+1], l=Math.hypot(dr,dy)||1;
+    pr[j*4+2]=dy/l; pr[j*4+3]=-dr/l}
   for(let i=0;i<=SEG;i++){const ph=i/SEG*Math.PI*2, si=Math.sin(ph), co=Math.cos(ph);
-    for(let j=0;j<P;j++){const p=prof[j], r=p.r*(1+a*p.s)*sq, k=(i*P+j)*3; pos[k]=r*si; pos[k+1]=(-1.25+2.5*p.t)*hs; pos[k+2]=r*co}}
-  g.attributes.position.needsUpdate=true; g.computeVertexNormals();
+    for(let j=0;j<P;j++){const r=pr[j*4], nr=pr[j*4+2], k=(i*P+j)*3; pos[k]=r*si; pos[k+1]=pr[j*4+1]; pos[k+2]=r*co; nor[k]=nr*si; nor[k+1]=pr[j*4+3]; nor[k+2]=nr*co}}
+  g.attributes.position.needsUpdate=true; g.attributes.normal.needsUpdate=true;
   capTop.position.y=1.25*hs; capBot.position.y=-1.25*hs;
   tasselPivot.position.y=-(1.25*hs+CAPH);
   halo.scale.set(R*1.4*sq,(1.25*hs+.25)*1.15,R*1.4*sq);
@@ -355,12 +363,14 @@ void main(){
   gl_Position=projectionMatrix*mv;
 }`;
 const BODY_FS=`
-uniform sampler2D uMap; uniform sampler2D uFiber;
+uniform sampler2D uMap; uniform sampler2D uFiber; uniform sampler2D uArt; uniform vec4 uArtR; uniform float uArtOn;
 uniform float uLight, uTime, uFold, uAmb, uR, uBulbY;
 varying vec2 vUv; varying vec3 vLocal; varying vec3 vN; varying vec3 vView; varying vec3 vBulb;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec3 tex=texture2D(uMap,vUv).rgb;
+  if(uArtOn>.5){ vec2 q=(vUv-uArtR.xy)/(uArtR.zw-uArtR.xy);   // the unit's name, brushed on the blank paper
+    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ vec4 a=texture2D(uArt,q); tex=tex*(1.-a.a)+a.rgb; } }
   tex*=1.+(hash(floor(vUv*vec2(2048.,1024.)))-.5)*.07;   // paper grain (kept out of the texture files)
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;
   vec3 V=normalize(-vView);
@@ -678,7 +688,10 @@ function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
   [...line].forEach((ch,i)=>{sx.fillText(ch,x+ws[i]/2,H*.85); x+=ws[i]});
   sx.fillRect(W/2-tw/2,H*.85-38,tw,2); sx.fillRect(W/2-tw/2,H*.85+36,tw,2);
   // a soft haze around the letters and the date line, so they read even over the lantern
-  const g=mk(), gx=g.getContext('2d'); gx.filter='blur(34px)'; gx.drawImage(a,0,0); gx.drawImage(a,0,0); gx.drawImage(s,0,0); gx.filter='blur(14px)'; gx.drawImage(a,0,0); gx.drawImage(s,0,0);
+  // (blurred at half size and scaled back up: the same soft haze for a quarter of the work)
+  const h=document.createElement('canvas'); h.width=W/2; h.height=H/2; const hx=h.getContext('2d');
+  hx.filter='blur(17px)'; hx.drawImage(a,0,0,W/2,H/2); hx.drawImage(a,0,0,W/2,H/2); hx.drawImage(s,0,0,W/2,H/2); hx.filter='blur(7px)'; hx.drawImage(a,0,0,W/2,H/2); hx.drawImage(s,0,0,W/2,H/2);
+  const g=mk(), gx=g.getContext('2d'); gx.drawImage(h,0,0,W,H);
   const out=mk(), ox=out.getContext('2d'), od=ox.createImageData(W,H);
   const A=ax.getImageData(0,0,W,H).data, G=gx.getImageData(0,0,W,H).data, S=sx.getImageData(0,0,W,H).data;
   for(let i=0;i<od.data.length;i+=4){od.data[i]=A[i+3]; od.data[i+1]=G[i+3]; od.data[i+2]=S[i+3]; od.data[i+3]=255}
@@ -780,7 +793,7 @@ function buildScene(){
   pivot = new T.Group(); anchor.add(pivot);
   lantern = new T.Group(); lantern.position.y = -PIV*K; lantern.scale.setScalar(K); pivot.add(lantern);
   bodyGeo=makeBody();
-  body=new T.Mesh(bodyGeo,new T.ShaderMaterial({uniforms:{uMap:{value:null},uFiber:{value:fiberTex()},uLight:U.light,uTime:U.time,uFold:{value:1},uAmb:{value:.16},uR:{value:R},uBulbY:{value:-.1}},
+  body=new T.Mesh(bodyGeo,new T.ShaderMaterial({uniforms:{uMap:{value:null},uArt:{value:null},uArtR:{value:new T.Vector4()},uArtOn:{value:0},uFiber:{value:fiberTex()},uLight:U.light,uTime:U.time,uFold:{value:1},uAmb:{value:.16},uR:{value:R},uBulbY:{value:-.1}},
     vertexShader:BODY_VS,fragmentShader:BODY_FS,extensions:{derivatives:true},side:T.DoubleSide}));
   body.rotation.y=Math.PI; body.frustumCulled=false; lantern.add(body);
   const capM=capMaterial(), cgeo=capGeo();
@@ -790,7 +803,9 @@ function buildScene(){
   tasselPivot=new T.Group(); lantern.add(tasselPivot); tassel=tasselGroup(); tasselPivot.add(tassel);
   halo=new T.Mesh(new T.SphereGeometry(1,32,20),new T.ShaderMaterial({uniforms:{uLight:U.light},vertexShader:HALO_VS,fragmentShader:HALO_FS,side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
   halo.renderOrder=5; halo.frustumCulled=false; lantern.add(halo);
-  bulb=new T.PointLight(0xffc28a,0,0,2); bulb.position.y=-.1; lantern.add(bulb);
+  // the candle's light lives on the anchor, not in the lantern: the lantern is hidden for a moment at the start, and a light
+  // that appears changes every material's shader (three.js rebuilt them all right as the lantern came out: a visible hitch)
+  bulb=new T.PointLight(0xffc28a,0,0,2); anchor.add(bulb);
   glowSpr=new T.Sprite(new T.SpriteMaterial({map:radial([[0,'rgba(255,225,190,.7)'],[.3,'rgba(255,170,140,.22)'],[1,'rgba(255,140,170,0)']]),blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:0,toneMapped:false}));
   glowSpr.scale.set(.85,1.0,1); glowSpr.renderOrder=6; anchor.add(glowSpr);
   foldBody(1);
@@ -802,7 +817,31 @@ function buildScene(){
   petals.frustumCulled=false; petals.userData.p=Array.from({length:40},()=>({life:1,max:1,dead:true})); anchor.add(petals);
   buildFlora(); buildTitle();
   setLabel();
+  warmUp(); prepLater();
   if(devtest) window.__dbg={sw,camera,anchor,mimosa,sparks,petals,glowSpr,pool,halo,shadow,rimGlow,cavGrp,patch,body,flora,tapTitle,crown};
+}
+
+// ---------- no stutter on the first appearance ----------
+// three.js builds each shader the first time it draws it, and uploads each texture on first use: on a phone that froze the
+// opening for a moment when the lantern, the plants and the title first appeared. Do all of it now, while the camera looks for the flyer.
+function warmUp(){
+  const vis=[]; anchor.traverse(o=>{vis.push([o,o.visible]); o.visible=true});   // the lantern's light must count, as it will on show
+  try{
+    renderer.compile(scene,camera);
+    const tex=new Set(bodyTex); scene.traverse(o=>{ if(!o.material) return;
+      for(const m of [].concat(o.material)){ for(const k of ['map','emissiveMap']) if(m[k]) tex.add(m[k]);
+        if(m.uniforms) for(const u of Object.values(m.uniforms)) if(u.value&&u.value.isTexture) tex.add(u.value) } });
+    tex.forEach(t=>renderer.initTexture(t));
+  }catch(e){console.warn(e)}
+  vis.forEach(([o,v])=>o.visible=v);
+}
+// the names' title cards and brushed names take a moment to draw: make them a few at a time while nothing is moving,
+// so choosing a name later doesn't stall
+function busy(){ const now=performance.now()/1000; return found&&(now-popT<TD+3.2||now-unitT0<TD+1||now-tapT0<TAP_D+1||now-spinT<1.3) }
+function prepLater(){
+  const jobs=[]; CONFIG.units.forEach((u,i)=>jobs.push(()=>{artFor(i); renderer.initTexture(artFor(i).t)}, ()=>titleTexFor(i)));
+  const next=()=>{ if(!jobs.length) return; if(busy()) return setTimeout(next,400); jobs.shift()(); setTimeout(next,120) };
+  setTimeout(next,600);
 }
 
 // ---------- particles ----------
@@ -938,7 +977,7 @@ function animate(){
   const lit=(.45+.55*smooth(.9,1.45,t)+.45*Math.exp(-Math.pow((t-1.5)/.13,2)))*flick;
   U.light.value=lit;
   capTop.material.emissiveIntensity=.9*lit;
-  bulb.intensity=1.1*lit; bulb.distance=1.1*K*3*anchor.scale.x;
+  bulb.intensity=lantern.visible?1.1*lit:0; bulb.distance=1.1*K*3*anchor.scale.x;
 
   const tilt=FLY.lantern.tilt*(1-straight), hh=PIV*K;
   const sc=1-(1-FLY.lantern.show)*straight;
@@ -966,6 +1005,7 @@ function animate(){
   lantern.rotation.y=ry;
 
   body.getWorldPosition(_c); anchor.worldToLocal(_c); U.lightPos.value.copy(_c);
+  bulb.position.set(0,-.1,0); lantern.localToWorld(bulb.position); anchor.worldToLocal(bulb.position);
   stepCrown(dt,now,label>=0&&!pendingLabel&&ut>TD+.4&&tt>TD+1.6);
   const out=smooth(.95,1.5,t);
   pool.position.set(_c.x,_c.y-.03,.003); pool.scale.set(.8,.95,1); pool.material.opacity=paper?out*.6*lit:0;
