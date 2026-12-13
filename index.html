@@ -308,6 +308,16 @@ function setLabel(){
   u.uMap.value=bodyTex[label<0?0:1]; u.uArtOn.value=label<0?0:1;
   if(label>=0){const a=artFor(label); u.uArt.value=a.t; u.uArtR.value.copy(a.r)}
 }
+// many small parts with one material -> one geometry (one draw call instead of dozens; phones pay per draw call)
+function mergeGeos(parts){ // parts: [geometry, Matrix4]
+  const P=[],N=[],UV=[];
+  for(const [g0,m] of parts){ const g=(g0.index?g0.toNonIndexed():g0.clone()).applyMatrix4(m);
+    P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); UV.push(...(g.attributes.uv?g.attributes.uv.array:new Float32Array(g.attributes.position.count*2))) }
+  const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(P,3)); g.setAttribute('normal',new T.Float32BufferAttribute(N,3)); g.setAttribute('uv',new T.Float32BufferAttribute(UV,2)); return g;
+}
+const _mo=()=>new THREE.Object3D();
+const matOf=(o)=>{o.updateMatrix(); return o.matrix.clone()};
+const freeCanvas=c=>{ if(c){ c.width=c.height=0 } };   // iOS caps the total canvas memory: give it back right away
 function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c); if(srgb) t.encoding=THREE.sRGBEncoding; return t}
 function radial(stops){return canvasTex(128,128,(x)=>{const g=x.createRadialGradient(64,64,0,64,64,64);stops.forEach(([o,col])=>g.addColorStop(o,col));x.fillStyle=g;x.fillRect(0,0,128,128)})}
@@ -424,23 +434,26 @@ function capMaterial(){
 function cordGroup(){
   const g=new T.Group(), base=new T.CatmullRomCurve3([[-.16,-.01,0],[-.21,.16,0],[-.14,.36,0],[0,CORD,0],[.14,.36,0],[.21,.16,0],[.16,-.01,0]].map(a=>new T.Vector3(...a)));
   const N=120, fr=base.computeFrenetFrames(N,false), m=new T.MeshStandardMaterial({color:0x3b2f78, roughness:.75});
+  const I=new T.Matrix4(), tubes=[];
   for(const ph of [0,Math.PI]){
     const pts=[]; for(let i=0;i<=N;i++){const u=i/N, p=base.getPointAt(u), a=u*44+ph, o=.018;
       pts.push(p.clone().addScaledVector(fr.normals[i],Math.cos(a)*o).addScaledVector(fr.binormals[i],Math.sin(a)*o))}
-    g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),N,.017,6,false),m))}
-  const knotM=new T.MeshStandardMaterial({color:0x2e2466, roughness:.6});
-  for(const s of [-1,1]){const k=new T.Mesh(new T.SphereGeometry(.035,12,8),knotM); k.position.set(.16*s,-.005,0); g.add(k)}
+    tubes.push([new T.TubeGeometry(new T.CatmullRomCurve3(pts),N,.017,6,false),I])}
+  g.add(new T.Mesh(mergeGeos(tubes),m));
+  const knotM=new T.MeshStandardMaterial({color:0x2e2466, roughness:.6}), kg=new T.SphereGeometry(.035,12,8);
+  g.add(new T.Mesh(mergeGeos([-1,1].map(s=>[kg,new T.Matrix4().makeTranslation(.16*s,-.005,0)])),knotM));
   return g;
 }
 function tasselGroup(){
   const g=new T.Group(), red=new T.MeshStandardMaterial({color:0xd9305f, roughness:.75}),
     bead=new T.MeshPhysicalMaterial({color:0xe8457a, roughness:.25, clearcoat:1, clearcoatRoughness:.1});
-  const cordM=new T.Mesh(new T.CylinderGeometry(.014,.014,.14,6),red); cordM.position.y=-.07; g.add(cordM);
+  const parts=[[new T.CylinderGeometry(.014,.014,.14,6),new T.Matrix4().makeTranslation(0,-.07,0)],
+               [new T.CylinderGeometry(.03,.075,.07,16),new T.Matrix4().makeTranslation(0,-.29,0)]];
   const b=new T.Mesh(new T.SphereGeometry(.075,20,14),bead); b.position.y=-.2; g.add(b);
-  const cap=new T.Mesh(new T.CylinderGeometry(.03,.075,.07,16),red); cap.position.y=-.29; g.add(cap);
   const sg=new T.CylinderGeometry(.009,.004,1,4); sg.translate(0,-.5,0);
-  for(let i=0;i<28;i++){const a=i/28*Math.PI*2+rnd(-.1,.1), r=rnd(.02,.06), s=new T.Mesh(sg,red);
-    s.scale.set(1,rnd(.42,.56),1); s.position.set(Math.cos(a)*r,-.31,Math.sin(a)*r); s.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12); g.add(s)}
+  for(let i=0;i<28;i++){const a=i/28*Math.PI*2+rnd(-.1,.1), r=rnd(.02,.06), s=_mo();
+    s.scale.set(1,rnd(.42,.56),1); s.position.set(Math.cos(a)*r,-.31,Math.sin(a)*r); s.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12); parts.push([sg,matOf(s)])}
+  g.add(new T.Mesh(mergeGeos(parts),red));
   return g;
 }
 
@@ -596,9 +609,11 @@ function buildFlora(){
     const orient=(m,dir,twist)=>{Y.copy(dir); X.crossVectors(Y,Z); if(X.lengthSq()<1e-4) X.set(1,0,0); X.normalize(); N.crossVectors(X,Y);
       M.makeBasis(X,Y,N); m.quaternion.setFromRotationMatrix(M); m.rotateY(twist)};
     if(f.k==='leafy'){
+      // all the leaves of a stem in one InstancedMesh (one draw call)
+      const im=new T.InstancedMesh(lg,leafM,f.leaves); im.frustumCulled=false; g.add(im); P.leafIM=im;
       for(let i=0;i<f.leaves;i++){const u=.08+.9*i/f.leaves, sd=i%2?1:-1;
-        const m=new T.Mesh(lg,leafM); m.position.copy(curve.getPointAt(u)); orient(m,frame(u,sd*rnd(.55,.9),rnd(.1,.4)),sd*rnd(.2,.6));
-        m.frustumCulled=false; g.add(m); P.leaves.push({m,u,s:f.ls*(1-.45*u)*rnd(.85,1.15)})}
+        const m=_mo(); m.position.copy(curve.getPointAt(u)); orient(m,frame(u,sd*rnd(.55,.9),rnd(.1,.4)),sd*rnd(.2,.6));
+        P.leaves.push({m,u,s:f.ls*(1-.45*u)*rnd(.85,1.15),k:-1}); _m.makeScale(0,0,0); im.setMatrixAt(i,_m)}
     }
     if(f.k==='mimosa'){
       // short twigs off the main stem, each ending in a spray of puff balls
@@ -630,7 +645,10 @@ function stepFlora(t,now,px){
     const stemF=ease(f);
     P.stem.geometry.setDrawRange(0,Math.ceil(stemF*P.TUB)*P.RAD*6);
     P.stem.visible=f>0;
-    for(const L of P.leaves){const k=clamp01((stemF-L.u)/.22); L.m.visible=k>0; L.m.scale.setScalar(Math.max(.001,easeBack(k)*L.s))}
+    if(P.leafIM){ let ch=false;
+      P.leaves.forEach((L,i)=>{const k=clamp01((stemF-L.u)/.22); if(k===L.k) return; L.k=k; ch=true;
+        const sc=k>0?easeBack(k)*L.s:0; _s.set(sc,sc,sc); _m.compose(L.m.position,L.m.quaternion,_s); P.leafIM.setMatrixAt(i,_m)});
+      if(ch) P.leafIM.instanceMatrix.needsUpdate=true; P.leafIM.visible=stemF>0 }
     for(const H of P.heads){const k=clamp01((f-(H.twig?H.u-.15:.7))/(H.twig?.25:.4)); H.m.visible=k>0; H.m.scale.setScalar(Math.max(.001,easeBack(k)*H.s))}
     if(P.balls){P.balls.material.uniforms.uPx.value=px;
       for(const p of P.balls.userData.p){ if(p.dead) continue; const k=clamp01((f-p.u)/.3); p.size=p.base*easeBack(k)*(1+.06*Math.sin(now*2+p.seed)); p.life=.3}
@@ -695,7 +713,7 @@ function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
   const out=mk(), ox=out.getContext('2d'), od=ox.createImageData(W,H);
   const A=ax.getImageData(0,0,W,H).data, G=gx.getImageData(0,0,W,H).data, S=sx.getImageData(0,0,W,H).data;
   for(let i=0;i<od.data.length;i+=4){od.data[i]=A[i+3]; od.data[i+1]=G[i+3]; od.data[i+2]=S[i+3]; od.data[i+3]=255}
-  ox.putImageData(od,0,0);
+  ox.putImageData(od,0,0); [a,s,h,g].forEach(freeCanvas);
   const t=new T.CanvasTexture(out); t.anisotropy=4; return t;
 }
 // one texture per name, made the first time it is needed
@@ -839,7 +857,8 @@ function warmUp(){
 // so choosing a name later doesn't stall
 function busy(){ const now=performance.now()/1000; return found&&(now-popT<TD+3.2||now-unitT0<TD+1||now-tapT0<TAP_D+1||now-spinT<1.3) }
 function prepLater(){
-  const jobs=[]; CONFIG.units.forEach((u,i)=>jobs.push(()=>{artFor(i); renderer.initTexture(artFor(i).t)}, ()=>titleTexFor(i)));
+  const jobs=[]; CONFIG.units.forEach((u,i)=>jobs.push(()=>{const t=artFor(i).t; renderer.initTexture(t); freeCanvas(t.image)}, ()=>{const t=titleTexFor(i); renderer.initTexture(t); freeCanvas(t.image)}));
+  // (once uploaded, only the GPU copy is used: the canvases are given back, as iOS caps the total canvas memory)
   const next=()=>{ if(!jobs.length) return; if(busy()) return setTimeout(next,400); jobs.shift()(); setTimeout(next,120) };
   setTimeout(next,600);
 }
@@ -1049,7 +1068,7 @@ const honmaruModule = {
     // imagelost: keep the lantern where it was; world tracking holds it in place
   ],
 };
-function onFound(){ $('#scan').hidden=true; $('#ui').hidden=false; $('#hint').hidden=false; setTimeout(()=>{$('#hint').hidden=true},5000); }
+function onFound(){ $('#scan').hidden=true; $('#ui').hidden=false; toast('提灯をタップすると揺れます',5000); }
 function showErr(msg){ const e=$('#err'); e.textContent=msg; e.hidden=false; }
 
 // no flyer: put the lantern 1m in front of the viewer instead
@@ -1128,9 +1147,10 @@ function addGlow(x,OW,OH,L){
     p[i]*=k; p[i+1]*=k*.92; p[i+2]*=k*.8}
   sx.putImageData(d,0,0);
   const blur=(src,f)=>{const c=document.createElement('canvas');c.width=Math.max(2,src.width*f|0);c.height=Math.max(2,src.height*f|0);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c};
-  const b1=blur(blur(s,.5),.5), b2=blur(b1,.5);
+  const b0=blur(s,.5), b1=blur(b0,.5), b2=blur(b1,.5);
   x.save(); x.globalCompositeOperation='screen'; x.imageSmoothingQuality='high';
-  x.globalAlpha=.2; x.drawImage(blur(s,.5),0,0,OW,OH); x.globalAlpha=.25; x.drawImage(b1,0,0,OW,OH); x.globalAlpha=.3; x.drawImage(b2,0,0,OW,OH);
+  x.globalAlpha=.2; x.drawImage(b0,0,0,OW,OH); x.globalAlpha=.25; x.drawImage(b1,0,0,OW,OH); x.globalAlpha=.3; x.drawImage(b2,0,0,OW,OH);
+  [s,b0,b1,b2].forEach(freeCanvas);
   const g=x.createRadialGradient(L.x*OW,L.y*OH,0,L.x*OW,L.y*OH,L.r*OH*2.6);
   
   x.restore();
@@ -1167,6 +1187,7 @@ function compose(img,L,mode){
   // frame=false: the photo alone, full 3:4 (no white border, no text)
   const OW=1080, OH=1440, M=frame?54:0, B=frame?(kouban?470:200):0, PW=OW-2*M, PH=OH-M-B;
   const out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
+  if(!x) throw new Error('canvas');
   // paper
   x.fillStyle=PAPER; x.fillRect(0,0,OW,OH);
   x.save(); x.globalAlpha=.07; x.globalCompositeOperation='multiply'; for(let yy=0;yy<OH;yy+=160)for(let xx=0;xx<OW;xx+=160)x.drawImage(gC,xx,yy); x.restore();
@@ -1189,8 +1210,8 @@ function compose(img,L,mode){
   // vignette and grain
   g=p.createRadialGradient(PW/2,PH*.45,PH*.35,PW/2,PH*.5,PH*.8); g.addColorStop(0,'rgba(20,8,14,0)'); g.addColorStop(1,'rgba(20,8,14,.45)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
   p.save(); p.globalAlpha=.2; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
-  if(!frame) return ph;
-  x.drawImage(ph,M,M);
+  if(!frame){ freeCanvas(out); return ph; }
+  x.drawImage(ph,M,M); freeCanvas(ph);
   x.fillStyle='rgba(0,0,0,.08)'; x.fillRect(M,M+PH,PW,2); // print edge
 
   // margin type
@@ -1224,19 +1245,29 @@ function compose(img,L,mode){
 // the shared text is just the hashtag (asked for: no other wording)
 function postText(){ return `#${CONFIG.hashtag}`; }
 function renderShot(){
-  if(!shotImg) return;
-  compose(shotImg,shotL,shotMode()).toBlob(b=>{shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b);
-    $('#shot').src=shotURL;},'image/jpeg',.93);
+  if(!shotImg) return Promise.resolve();
+  const c=compose(shotImg,shotL,shotMode());
+  return new Promise((res,rej)=>c.toBlob(b=>{ freeCanvas(c); if(!b) return rej(new Error('blob'));
+    shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b); $('#shot').src=shotURL; res() },'image/jpeg',.93));
 }
-$('#koubanSw').addEventListener('change',e=>{kouban=e.target.checked; renderShot()});
-$('#frameSw').addEventListener('change',e=>{frame=e.target.checked; $('#koubanLbl').hidden=!frame; renderShot()});
+// a short message over the camera (for the shutter)
+let toastT=0;
+function toast(msg,ms=4000){ const h=$('#hint'); h.textContent=msg; h.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{h.hidden=true},ms) }
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+$('#koubanSw').addEventListener('change',e=>{kouban=e.target.checked; renderShot().catch(e=>console.error(e))});
+$('#frameSw').addEventListener('change',e=>{frame=e.target.checked; $('#koubanLbl').hidden=!frame; renderShot().catch(e=>console.error(e))});
+let shooting=false;
 $('#shoot').addEventListener('click',async()=>{
+  if(shooting) return; shooting=true;
+  const btn=$('#shoot'); btn.disabled=true; btn.style.opacity=.5;   // shows the tap was taken (making the photo takes a moment)
   try{
     shotL=lanternOnScreen(); shotTime=new Date();
-    const b64=await XR8.CanvasScreenshot.takeScreenshot();
+    const b64=await withTimeout(XR8.CanvasScreenshot.takeScreenshot(),8000);
     shotImg=await loadImg('data:image/jpeg;base64,'+b64);
-    renderShot(); $('#shareNote').textContent='画像を長押しでも保存できます。'; $('#shotSheet').hidden=false; $('#shotSheet').scrollTop=0;
-  }catch(err){ console.error(err); }
+    await renderShot(); $('#shareNote').textContent='画像を長押しでも保存できます。'; $('#shotSheet').hidden=false; $('#shotSheet').scrollTop=0;
+  }catch(err){ console.error(err);
+    toast('写真を作れませんでした（'+((err&&err.message)||err)+'）。もう一度押してみてください。',6000);
+  }finally{ shooting=false; btn.disabled=false; btn.style.opacity=''; }
 });
 $('#retakeBtn').addEventListener('click',()=>{$('#shotSheet').hidden=true});
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
