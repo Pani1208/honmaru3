@@ -1052,6 +1052,7 @@ const honmaruModule = {
     XR8.XrController.updateCameraProjectionMatrix({origin:camera.position, facing:camera.quaternion});
   },
   onUpdate:animate,
+  onRender:grabFrame,
   onCameraStatusChange:(st)=>{ const status=st.status; console.log('[cam]',status,st.reason||'',st.config?JSON.stringify(st.config).slice(0,200):'');
     if(status==='failed') showErr('カメラを起動できませんでした。ブラウザの設定でカメラを許可するか、SafariかChromeで開き直してください。');
   },
@@ -1250,6 +1251,29 @@ function renderShot(){
   return new Promise((res,rej)=>c.toBlob(b=>{ freeCanvas(c); if(!b) return rej(new Error('blob'));
     shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b); $('#shot').src=shotURL; res() },'image/jpeg',.93));
 }
+// the photo is read straight from the AR canvas right after it is drawn (camera image + 3D), in our own onRender.
+// (XR8.CanvasScreenshot gave a broken image on iPhone: 「写真を作れませんでした（[object Event]）」)
+let grabReq=null;
+function grabFrame(){
+  if(!grabReq) return; const r=grabReq; grabReq=null;
+  try{
+    const gl=renderer.getContext(), w=gl.drawingBufferWidth, h=gl.drawingBufferHeight, px=new Uint8Array(w*h*4);
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); if(!x) throw new Error('canvas');
+    const d=x.createImageData(w,h), o=d.data, row=w*4; let sum=0;
+    for(let y=0;y<h;y++){ o.set(px.subarray((h-1-y)*row,(h-y)*row),y*row) }   // GL rows run bottom-up
+    for(let i=3;i<o.length;i+=4){ o[i]=255 } for(let i=0;i<o.length;i+=4099) sum+=o[i];
+    if(!sum) throw new Error('empty');
+    x.putImageData(d,0,0); r.res(c);
+  }catch(e){ r.rej(e) }
+}
+const grabNow=()=>new Promise((res,rej)=>{ grabReq={res,rej} });
+async function takePhoto(){
+  try{ return await withTimeout(grabNow(),3000) }
+  catch(e){ console.warn('grab failed, trying CanvasScreenshot',e); grabReq=null;
+    const b64=await withTimeout(XR8.CanvasScreenshot.takeScreenshot(),8000);
+    try{ return await loadImg('data:image/jpeg;base64,'+b64) }catch(ev){ throw new Error('img '+(b64?b64.length:0)+' / '+((e&&e.message)||e)) } }
+}
 // a short message over the camera (for the shutter)
 let toastT=0;
 function toast(msg,ms=4000){ const h=$('#hint'); h.textContent=msg; h.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{h.hidden=true},ms) }
@@ -1262,11 +1286,10 @@ $('#shoot').addEventListener('click',async()=>{
   const btn=$('#shoot'); btn.disabled=true; btn.style.opacity=.5;   // shows the tap was taken (making the photo takes a moment)
   try{
     shotL=lanternOnScreen(); shotTime=new Date();
-    const b64=await withTimeout(XR8.CanvasScreenshot.takeScreenshot(),8000);
-    shotImg=await loadImg('data:image/jpeg;base64,'+b64);
+    const prev=shotImg; shotImg=await takePhoto(); if(prev&&prev!==shotImg&&prev.getContext) freeCanvas(prev);
     await renderShot(); $('#shareNote').textContent='画像を長押しでも保存できます。'; $('#shotSheet').hidden=false; $('#shotSheet').scrollTop=0;
   }catch(err){ console.error(err);
-    toast('写真を作れませんでした（'+((err&&err.message)||err)+'）。もう一度押してみてください。',6000);
+    toast('写真を作れませんでした（'+((err&&err.message)||(err&&err.type)||err)+'）。もう一度押してみてください。',6000);
   }finally{ shooting=false; btn.disabled=false; btn.style.opacity=''; }
 });
 $('#retakeBtn').addEventListener('click',()=>{$('#shotSheet').hidden=true});
