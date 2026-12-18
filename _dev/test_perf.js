@@ -11,7 +11,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
  await pg.goto('http://localhost:8769/index.html#devtest');
  await pg.waitForFunction("!document.querySelector('#goBtn').disabled",null,{timeout:60000});
  await pg.click('#goBtn');
- await pg.waitForFunction("document.querySelector('#scan').hidden",null,{timeout:90000});
+ await pg.waitForFunction("!document.querySelector('#ui').hidden",null,{timeout:90000});
  const p0=await pg.evaluate(()=>XR8.Threejs.xrScene().renderer.info.programs.length);
  const res=[];
  for(const t of [0.5,1.5,2.2,2.6,3.0,3.5,5,8]){

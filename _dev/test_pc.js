@@ -23,7 +23,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
  await pg.goto('http://localhost:8766/index.html#devtest');
  await pg.waitForFunction("!document.querySelector('#goBtn').disabled",null,{timeout:60000});
  await pg.click('#goBtn');
- try{await pg.waitForFunction("document.querySelector('#scan').hidden",null,{timeout:60000});console.log('FOUND')}catch(e){console.log('not found')}
+ try{await pg.waitForFunction("!document.querySelector('#ui').hidden",null,{timeout:60000});console.log('FOUND')}catch(e){console.log('not found')}
  await pg.waitForTimeout(5000);
  await pg.screenshot({path:S+'/found.png'});
  await pg.click('.chip[data-i="'+(process.argv[4]||'2')+'"]'); await pg.waitForTimeout(6000);

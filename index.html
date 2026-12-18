@@ -101,7 +101,12 @@ button{font:inherit;cursor:pointer;border:0}
 .frame{width:min(58vw,260px);aspect-ratio:3/4;border:3px solid rgba(255,255,255,.9);border-radius:10px;background:url(image-targets/honmaru3_luminance.jpg) center/cover;opacity:.35;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.6;transform:scale(1.03)}}
 .scan p{margin:0;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.7)}
-#noFlyer{pointer-events:auto;background:rgba(255,255,255,.88);color:var(--ink);font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;min-height:44px}
+#opening{background:radial-gradient(ellipse,#60203c,#200e1c);pointer-events:auto}
+#opening p{font-size:19px}
+#opening small{color:#ffead4;font-size:14px}
+#opening.busy::before{content:"";width:32px;height:32px;border:3px solid #ffffff44;border-top-color:#ffd578;border-radius:50%;animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+#noFlyer,#playCamera{pointer-events:auto;background:#bb0644;color:white;border:2px solid #fff;box-shadow:0 4px 16px #290e2066;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;min-height:44px}
 .hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);text-align:center;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none;padding:0 16px}
 .ui{position:absolute;left:0;right:0;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,rgba(30,10,20,.55))}
 .picker{position:fixed;inset:0 0 auto;padding-top:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(#200e1cdc,transparent)}
@@ -121,10 +126,15 @@ button{font:inherit;cursor:pointer;border:0}
 </style>
 <section id="stage" hidden>
   <canvas id="camerafeed"></canvas>
-  <div class="scan" id="scan">
+  <div class="scan busy" id="opening" aria-live="polite">
+    <p>カメラを起動しています</p>
+    <small>許可を求められたら「許可」を押してください</small>
+    <button id="playCamera" hidden>タップしてカメラを開始</button>
+  </div>
+  <div class="scan" id="scan" hidden>
     <div class="frame"></div>
-    <p>フライヤー全体が入るように<br>カメラを向けてください</p>
-    <button id="noFlyer" hidden>フライヤーが手元にない場合</button>
+    <p>フライヤー全体が入るように<br>カメラを向けると自動で始まります</p>
+    <button id="noFlyer">フライヤーなしで始める</button>
   </div>
   <div class="hint" id="hint" hidden>提灯をタップすると揺れます</div>
   <div class="ui" id="ui" hidden>
@@ -1071,6 +1081,31 @@ function sizeCanvas(){cv.width=innerWidth;cv.height=innerHeight}  // the engine 
 function placeOnTarget(detail){
   anchor.position.copy(detail.position); anchor.quaternion.copy(detail.rotation); anchor.scale.setScalar(detail.scale);
 }
+const opening=$('#opening'), playCamera=$('#playCamera');
+let starting=true, playbackTimer;
+function openingState(message,detail,tap=false){
+  opening.querySelector('p').textContent=message;
+  opening.querySelector('small').textContent=detail;
+  opening.classList.toggle('busy',!tap);
+  playCamera.hidden=!tap;
+}
+function watchPlayback(){
+  clearTimeout(playbackTimer);
+  playbackTimer=setTimeout(()=>{
+    // XR8 attaches its camera video beside the canvas after hasStream.
+    const v=$('#stage video');
+    if(starting && v && v.paused){
+      openingState('カメラが一時停止しています','下のボタンを押してください',true);
+    }
+  },900);
+}
+playCamera.addEventListener('click',async()=>{
+  const v=$('#stage video');
+  if(!v) return;
+  openingState('カメラを起動しています','映像が出るまでお待ちください');
+  try{ await v.play() }
+  catch(e){ if(starting) openingState('映像を再生できませんでした','もう一度タップしてください',true) }
+});
 const honmaruModule = {
   name:'honmaru3',
   onStart:()=>{
@@ -1080,8 +1115,22 @@ const honmaruModule = {
     XR8.XrController.updateCameraProjectionMatrix({origin:camera.position, facing:camera.quaternion});
   },
   onUpdate:animate,
-  onRender:grabFrame,
+  onRender:()=>{
+    if(starting){
+      starting=false; clearTimeout(playbackTimer);
+      opening.hidden=true; $('#scan').hidden=found;
+    }
+    grabFrame();
+  },
   onCameraStatusChange:(st)=>{ const status=st.status; console.log('[cam]',status,st.reason||'',st.config?JSON.stringify(st.config).slice(0,200):'');
+    if(starting && status==='hasStream'){
+      openingState('カメラを起動しています','映像が出るまでお待ちください');
+      watchPlayback();
+    }
+    if(starting && status==='hasVideo'){
+      clearTimeout(playbackTimer);
+      openingState('ARを準備しています','そのままお待ちください');
+    }
     if(status==='failed') showErr('カメラを起動できませんでした。ブラウザの設定でカメラを許可するか、SafariかChromeで開き直してください。');
   },
   onException:err=>{console.error(err);
@@ -1135,6 +1184,8 @@ Promise.all([xrReady(), assets, fontsReady]).then(([,im])=>{
 }).catch(()=>{ $('#goBtn').textContent='読み込みに失敗しました'; });
 
 $('#goBtn').addEventListener('click',async()=>{
+  $('#goBtn').disabled=true;
+  $('#goBtn').textContent='起動しています…';
   // iOS needs motion permission from the tap itself for world tracking
   try{ if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function') await DeviceOrientationEvent.requestPermission(); }catch(e){}
   try{ if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function') await DeviceMotionEvent.requestPermission(); }catch(e){}
@@ -1149,7 +1200,7 @@ $('#goBtn').addEventListener('click',async()=>{
     honmaruModule,
   ]);
   XR8.run({canvas:cv, allowedDevices:devtest?XR8.XrConfig.device().ANY:XR8.XrConfig.device().MOBILE_AND_HEADSETS, cameraConfig:{direction:devtest?XR8.XrConfig.camera().FRONT:XR8.XrConfig.camera().BACK}});
-  setTimeout(()=>{ if(!found) $('#noFlyer').hidden=false; },12000);
+
 });
 addEventListener('resize',()=>{ if(!$('#stage').hidden) sizeCanvas(); });
 
