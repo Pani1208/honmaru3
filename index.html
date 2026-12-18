@@ -84,7 +84,7 @@ button{font:inherit;cursor:pointer;border:0}
   <p class="lead">フライヤーにカメラを向けると、<br>描かれた<em>提灯が飛び出します</em>。</p>
   <div class="sample">
     <figure><img src="sample.webp" alt="撮影した写真の例" width="150" height="200"></figure>
-    <ol class="steps"><li>フライヤーを映す</li><li>上の一覧から<br>ユニットを選ぶ</li><li>撮影して保存</li></ol>
+    <ol class="steps"><li>フライヤーを映す</li><li>下の一覧から<br>ユニットを選ぶ</li><li>撮影して保存</li></ol>
   </div>
   <button class="go" id="goBtn" disabled>読み込み中…</button>
   <div id="pcOnly" hidden><p class="lead">このページはスマホ専用です。<br>スマホのカメラで読み込んでください。</p><img src="qr.png" alt="このページのQRコード" width="200" height="200" style="display:block;margin:6px auto 0;border:6px solid #fff"></div>
@@ -109,11 +109,9 @@ button{font:inherit;cursor:pointer;border:0}
 #noFlyer,#playCamera{pointer-events:auto;background:#bb0644;color:white;border:2px solid #fff;box-shadow:0 4px 16px #290e2066;font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;min-height:44px}
 .hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);text-align:center;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none;padding:0 16px}
 .ui{position:absolute;left:0;right:0;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,rgba(30,10,20,.55))}
-.picker{position:fixed;inset:0 0 auto;padding-top:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(#200e1cdc,transparent)}
 #position{font:600 12px system-ui;letter-spacing:.1em;color:#ffe5a2}
-.hint{top:calc(env(safe-area-inset-top) + 98px);z-index:2}
-.lbl{display:flex;justify-content:space-between;color:#fff;font-size:13px;font-weight:700;padding:0 16px 6px;text-shadow:0 1px 3px #000}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scroll-padding:16px;scroll-snap-type:x proximity;scrollbar-width:none}
+.lbl{display:flex;justify-content:space-between;color:#fff;font-size:13px;font-weight:700;padding:0 16px 1px;text-shadow:0 1px 3px #000}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 9px;scroll-padding:16px;scroll-snap-type:x proximity;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;scroll-snap-align:center;background:#291522ca;box-shadow:inset 0 0 0 1px #fff6;color:white;font-weight:700;font-size:15px;padding:10px 14px;border-radius:999px;min-height:44px;white-space:nowrap}
 .chip[aria-pressed=true]{background:#fff8ed;color:#b30341;box-shadow:inset 0 0 0 2px #ffc553}
@@ -318,7 +316,7 @@ function nameArt(txt){
 let bodyTex=null; const artCache={};
 function artFor(i){
   if(!artCache[i]){ const art=nameArt(CONFIG.units[i].name), W=imgs[1].width, H=imgs[1].height, th=H*.8, tw=Math.min(th*art.width/art.height, W*.2);
-    const t=new THREE.CanvasTexture(art); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; t.premultiplyAlpha=true;
+    const t=new THREE.CanvasTexture(art); t.anisotropy=4; // Only alpha is sampled. Transparent RGB varies across browsers.
     artCache[i]={t, r:new THREE.Vector4(.5-tw/W/2,.1,.5+tw/W/2,.9)} }
   return artCache[i];
 }
@@ -403,7 +401,14 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec3 tex=texture2D(uMap,vUv).rgb;
   if(uArtOn>.5){ vec2 q=(vUv-uArtR.xy)/(uArtR.zw-uArtR.xy);   // the unit's name, brushed on the blank paper
-    if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ vec4 a=texture2D(uArt,q); tex=tex*(1.-a.a)+a.rgb; } }
+    // Keep mip derivatives continuous across the label. Only ink may alter the paper.
+    float coverage=texture2D(uArt,q).a;
+    vec2 border=min(q,1.-q);
+    coverage*=smoothstep(0.,.013,min(border.x,border.y));
+    coverage=smoothstep(.025,.975,coverage);
+    vec3 ink=mix(vec3(.342,.0006,.037),vec3(.723,.0009,.072),coverage);
+    tex=mix(tex,ink,coverage);
+  }
   tex*=1.+(hash(floor(vUv*vec2(2048.,1024.)))-.5)*.07;   // paper grain (kept out of the texture files)
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N;
   vec3 V=normalize(-vView);
@@ -719,7 +724,8 @@ void main(){
   float a=ink*vis + ink*(edge+burnE*(1.-burn))*1.2;
   vec3 c=col*ink*vis + hot*ink*(edge*1.5+burnE*2.);
   // soft glow behind the letters, and the subtitle in white
-  float g=glow*m*(1.-uOut);
+  vec2 margin=min(vUv,1.-vUv);
+  float g=glow*m*(1.-uOut)*smoothstep(0.,.055,min(margin.x,margin.y));
   vec3 haze=vec3(1.,.93,.95);
   c=c+haze*g*.85*(1.-a); a=a+g*.85*(1.-a);
   float sv=sub*smoothstep(.45,.85,uIn)*(1.-smoothstep(0.,.4,uOut));
