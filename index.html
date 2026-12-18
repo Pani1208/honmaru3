@@ -27,8 +27,8 @@ button{font:inherit;cursor:pointer;border:0}
 #start{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 64px) 22px calc(env(safe-area-inset-bottom) + 12px)}
 /* everything below the garland; fitStart() shrinks it (zoom) so the page never needs scrolling */
 .fit{display:flex;flex-direction:column;align-items:center;width:100%;flex:none}
-#start::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 72% 70% at 50% 48%,transparent 55%,rgba(228,58,110,.55) 80%,var(--pink) 100%)}
-.grain{position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply}
+#start::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 74% 69% at 50% 46%,transparent 52%,rgba(228,58,110,.33) 81%,#dd3263 100%)}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.14;mix-blend-mode:multiply}
 #start>*{position:relative}
 /* a string of paper lanterns across the top, each swaying on its own */
 .garland{position:absolute!important;top:env(safe-area-inset-top);left:50%;width:390px;margin-left:-195px;height:96px;pointer-events:none}
@@ -56,7 +56,7 @@ button{font:inherit;cursor:pointer;border:0}
 .lead{max-width:22em;text-align:center;margin:12px 0 2px;font-weight:700;font-size:16px;line-height:1.55}
 .lead em{font-style:normal;color:var(--pink);background:linear-gradient(transparent 62%,rgba(255,216,74,.6) 62%)}
 /* sample of the photo you get */
-.sample{margin:8px 0 0;display:flex;align-items:center;gap:14px}
+.sample{margin:12px 0 0;display:flex;align-items:center;gap:19px;padding:4px 14px;background:#fffaf2aa;border-block:1px solid #dcb989}
 .sample figure{margin:0;transform:rotate(-4deg);box-shadow:0 10px 22px rgba(90,20,45,.28);animation:tilt 5s ease-in-out infinite alternate}
 .sample img{display:block;height:clamp(110px,21vh,200px);height:clamp(110px,21dvh,200px);width:auto}
 @keyframes tilt{to{transform:rotate(-1.5deg) translateY(-3px)}}
@@ -73,7 +73,7 @@ button{font:inherit;cursor:pointer;border:0}
 .small{font-size:12px;color:#6b4a57;text-align:center;margin:10px 0 0;max-width:26em;line-height:1.5}
 .next{margin-top:12px;width:min(100%,340px);background:#fff;border:2px dashed var(--pink);padding:8px 14px;text-align:center;font-weight:700}
 .next a,.legal a{color:var(--pink)}
-.legal{margin:12px 0 0;font-size:10px;color:#8a6b77;text-align:center;max-width:28em;line-height:1.5}
+.legal{margin:12px 0 0;font-size:11px;color:#604453;text-align:center;max-width:28em;line-height:1.5}
 </style>
 <section id="start">
   <div class="fall" aria-hidden="true"><i style="left:6%;--dx:40px;animation-duration:11s;animation-delay:-2s"></i><i style="left:18%;--dx:-30px;animation-duration:13s;animation-delay:-7s"></i><i style="left:29%;--dx:25px;animation-duration:10s;animation-delay:-4s"></i><i style="left:41%;--dx:-45px;animation-duration:14s;animation-delay:-9s"></i><i style="left:52%;--dx:35px;animation-duration:12s;animation-delay:-1s"></i><i style="left:63%;--dx:-20px;animation-duration:11s;animation-delay:-6s"></i><i style="left:74%;--dx:30px;animation-duration:13s;animation-delay:-3s"></i><i style="left:85%;--dx:-35px;animation-duration:10s;animation-delay:-8s"></i><i style="left:94%;--dx:20px;animation-duration:12s;animation-delay:-5s"></i><i style="left:12%;--dx:-25px;animation-duration:15s;animation-delay:-11s"></i><i style="left:70%;--dx:45px;animation-duration:14s;animation-delay:-12s"></i><i style="left:47%;--dx:-15px;animation-duration:16s;animation-delay:-13s"></i></div>
@@ -84,7 +84,7 @@ button{font:inherit;cursor:pointer;border:0}
   <p class="lead">フライヤーにカメラを向けると、<br>描かれた<em>提灯が飛び出します</em>。</p>
   <div class="sample">
     <figure><img src="sample.webp" alt="撮影した写真の例" width="150" height="200"></figure>
-    <ol class="steps"><li>フライヤーを映す</li><li>提灯の文字を<br>ユニットに変える</li><li>撮って保存</li></ol>
+    <ol class="steps"><li>フライヤーを映す</li><li>上の一覧から<br>ユニットを選ぶ</li><li>撮影して保存</li></ol>
   </div>
   <button class="go" id="goBtn" disabled>読み込み中…</button>
   <div id="pcOnly" hidden><p class="lead">このページはスマホ専用です。<br>スマホのカメラで読み込んでください。</p><img src="qr.png" alt="このページのQRコード" width="200" height="200" style="display:block;margin:6px auto 0;border:6px solid #fff"></div>
@@ -104,14 +104,18 @@ button{font:inherit;cursor:pointer;border:0}
 #noFlyer{pointer-events:auto;background:rgba(255,255,255,.88);color:var(--ink);font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px;min-height:44px}
 .hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);text-align:center;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none;padding:0 16px}
 .ui{position:absolute;left:0;right:0;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,rgba(30,10,20,.55))}
-.lbl{color:#fff;font-size:13px;font-weight:700;padding:0 16px 6px;text-shadow:0 1px 3px #000}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.picker{position:fixed;inset:0 0 auto;padding-top:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(#200e1cdc,transparent)}
+#position{font:600 12px system-ui;letter-spacing:.1em;color:#ffe5a2}
+.hint{top:calc(env(safe-area-inset-top) + 98px);z-index:2}
+.lbl{display:flex;justify-content:space-between;color:#fff;font-size:13px;font-weight:700;padding:0 16px 6px;text-shadow:0 1px 3px #000}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scroll-padding:16px;scroll-snap-type:x proximity;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;scroll-snap-align:start;background:rgba(255,255,255,.88);color:var(--ink);font-weight:700;font-size:15px;padding:10px 14px;border-radius:999px;min-height:44px;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--pink);color:#fff}
+.chip{flex:none;scroll-snap-align:center;background:#291522ca;box-shadow:inset 0 0 0 1px #fff6;color:white;font-weight:700;font-size:15px;padding:10px 14px;border-radius:999px;min-height:44px;white-space:nowrap}
+.chip[aria-pressed=true]{background:#fff8ed;color:#b30341;box-shadow:inset 0 0 0 2px #ffc553}
+.chip[aria-pressed=true]::before{content:'◆';font-size:10px;margin-right:6px}
 .row{display:flex;align-items:center;justify-content:space-around;padding:0 18px}
-.ctl{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.85);color:var(--ink);font-size:13px;font-weight:800;line-height:1.1}
-#shoot{width:82px;height:82px;border-radius:50%;background:#fff;border:6px solid var(--pink);box-shadow:0 0 0 3px #fff}
+.ctl{width:64px;height:64px;border-radius:50%;background:#291522bf;box-shadow:inset 0 0 0 1px #ffefd9aa;color:white;font-size:13px;font-weight:800;line-height:1.1}
+#shoot{width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid var(--pink);box-shadow:0 0 0 3px #fff}
 #shoot:active{transform:scale(.93)}
 #err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(20,6,12,.85);color:#fff;text-align:center;font-weight:700}
 </style>
@@ -124,8 +128,8 @@ button{font:inherit;cursor:pointer;border:0}
   </div>
   <div class="hint" id="hint" hidden>提灯をタップすると揺れます</div>
   <div class="ui" id="ui" hidden>
-    <div class="lbl">提灯の文字を選ぶ</div>
-    <div class="chips" id="chips"></div>
+    <div class="picker"><div class="lbl">提灯の文字 <span id="position"></span></div>
+    <div class="chips" id="chips"></div></div>
     <div class="row">
       <button class="ctl" id="nextBtn">次回の<br>本丸</button>
       <button id="shoot" aria-label="撮影"></button>
@@ -159,7 +163,7 @@ button{font:inherit;cursor:pointer;border:0}
 <div class="sheet shotsheet" id="shotSheet" hidden>
   <img id="shot" alt="撮影した画像">
   <div class="sws"><label class="sw"><input type="checkbox" id="frameSw" checked><span></span>白枠をつける</label>
-  <label class="sw" id="koubanLbl"><input type="checkbox" id="koubanSw" checked><span></span>香盤表を入れる</label></div>
+  <label class="sw" id="koubanLbl"><input type="checkbox" id="koubanSw"><span></span>香盤表を入れる</label></div>
   <p id="shareNote">画像を長押しでも保存できます。</p>
   <div class="btns">
     <button class="b main" id="saveBtn">保存</button>
@@ -182,7 +186,10 @@ const CONFIG = {
   live: '本丸3', date: '2027.1.14', venue: '早稲田クローバースタジオ',
   hashtag: '本丸3',              // #なしで
   organizer: '',                 // 主催のXアカウント（@なし）
-  // 出演ユニット（仮）。x にXアカウント（@なし）を入れると投稿に自動で付きます
+  motion: {turn:1.12, rise:.79, unfold:.92, changeSpeed:1.55},
+  paper: {fiber:.92, ribs:.44, glow:.65},
+  photo: {lineup:false, grain:.085, quality:.96},
+  // 出演ユニット。共有本文にはアカウントを含めない
   units: [
     {name:'ヨタバナシ', x:''}, {name:'イエローキーパー', x:''}, {name:'洋服の青山テルマ', x:''},
     {name:'さかなの乱', x:''}, {name:'風見鶏', x:''}, {name:'スマートな着地', x:''},
@@ -236,10 +243,14 @@ $('#nextClose').addEventListener('click',()=>{$('#nextSheet').hidden=true});
 let label=-1; // -1 = 本丸3 (flyer lettering)
 $('#chips').innerHTML=`<button class="chip" data-i="-1" aria-pressed="true">${esc(CONFIG.live)}</button>`+
   CONFIG.units.map((u,i)=>`<button class="chip" data-i="${i}" aria-pressed="false">${esc(u.name)}</button>`).join('');
+function showPosition(){ $('#position').textContent=(label+2)+' / '+(CONFIG.units.length+1) }
+showPosition();
 $('#chips').addEventListener('click',e=>{
   const b=e.target.closest('.chip'); if(!b) return;
   const i=+b.dataset.i; if(i!==label){label=i; spin();}
   document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.i===label)));
+  showPosition();
+  b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
 });
 
 // ---------- assets ----------
@@ -274,7 +285,7 @@ const clamp01=v=>Math.min(1,Math.max(0,v));
 const smooth=(a,b,t)=>{const x=clamp01((t-a)/(b-a));return x*x*(3-2*x)};
 const easeBack=t=>{const c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
 const ease=t=>1-Math.pow(1-t,3);
-const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeIO=t=>.5-.5*Math.cos(Math.PI*t);
 const foldH=f=>.07+.93*f;
 
 function nameArt(txt){
@@ -285,11 +296,11 @@ function nameArt(txt){
   // same deep crimson as the flyer's 本丸3; a thin darker edge keeps the strokes crisp on the lit paper
   const ink='#dd034c', edge='#9e0236';
   const off=(c.height-n*step)/2;
-  ch.forEach((k,i)=>{x.save();x.translate(c.width/2,off+step*(i+.5));x.scale(1.25,1);
+  ch.forEach((k,i)=>{x.save();x.translate(c.width/2,off+step*(i+.5));x.scale(1.03,1);
     if('ー-〜～'.includes(k)) x.rotate(Math.PI/2);
     else if('ゃゅょっぁぃぅぇぉャュョッァィゥェォ'.includes(k)) x.translate(cell*.12,-cell*.12);
-    x.strokeStyle=edge; x.lineWidth=cell*.075; x.strokeText(k,0,0);
-    x.fillStyle=x.strokeStyle=ink; x.lineWidth=cell*.045; x.strokeText(k,0,0); x.fillText(k,0,0); x.restore()});
+    x.strokeStyle=edge; x.lineWidth=cell*.046; x.strokeText(k,0,0);
+    x.fillStyle=x.strokeStyle=ink; x.lineWidth=cell*.018; x.strokeText(k,0,0); x.fillText(k,0,0); x.restore()});
   return c;
 }
 // the lantern paper: the flyer's art for 本丸3, blank paper + a small name texture drawn over it (in BODY_FS) for a unit.
@@ -301,7 +312,9 @@ function artFor(i){
     artCache[i]={t, r:new THREE.Vector4(.5-tw/W/2,.1,.5+tw/W/2,.9)} }
   return artCache[i];
 }
+let displayedLabel=-1;
 function setLabel(){
+  displayedLabel=label;
   if(!body) return;
   if(!bodyTex) bodyTex=[imgs[0],imgs[1]].map(im=>{const t=new THREE.Texture(im); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; t.needsUpdate=true; return t});
   const u=body.material.uniforms;
@@ -330,7 +343,7 @@ function fiberTex(){
     for(let i=0;i<60;i++){const g=x.createRadialGradient(0,0,0,0,0,1);const v=Math.random()<.5?255:0;
       g.addColorStop(0,`rgba(${v},${v},${v},.10)`);g.addColorStop(1,`rgba(${v},${v},${v},0)`);
       x.save();x.translate(rnd(0,w),rnd(0,h));x.scale(rnd(30,110),rnd(30,110));x.fillStyle=g;x.beginPath();x.arc(0,0,1,0,7);x.fill();x.restore()}
-    for(let i=0;i<1400;i++){const v=Math.random()<.6?255:30, a=rnd(.05,.22);
+    for(let i=0;i<2200;i++){const v=Math.random()<.6?255:30, a=rnd(.08,.32);
       x.strokeStyle=`rgba(${v},${v},${v},${a})`; x.lineWidth=rnd(.4,1.4);
       const x0=rnd(-20,w+20), y0=rnd(-20,h+20), an=rnd(0,7), L=rnd(10,60);
       x.beginPath(); x.moveTo(x0,y0); x.quadraticCurveTo(x0+Math.cos(an+rnd(-1,1))*L*.5, y0+Math.sin(an+rnd(-1,1))*L*.5, x0+Math.cos(an)*L, y0+Math.sin(an)*L); x.stroke()}
@@ -395,11 +408,16 @@ void main(){
   float ry=vUv.y*${NR}.; float fr=fract(ry); float w=fwidth(ry);
   float rib=(1.-smoothstep(0.,.05+w,min(fr,1.-fr)))*.4*clamp(.18/w,.3,1.);
   float fib=texture2D(uFiber,vUv*vec2(3.,1.6)).r;
-  float trans=(Ein*1.1+fwd*1.)*(1.-rib)*(.8+.4*fib);
-  vec3 col=tex*vec3(1.,.97,.92)*(.22+trans)*uLight*1.05;
+  // Mixed fibre lengths and denser deposits along bamboo seams.
+  float pulp=texture2D(uFiber,vUv*vec2(6.,2.8)).r;
+  float scatter=clamp(1.+${CONFIG.paper.fiber}*(.7*fib+.3*pulp-.5),.58,1.4);
+  float seam=1.-smoothstep(.02,.26+w,min(fr,1.-fr));
+  float trans=(Ein*.88+fwd*1.18)*(1.-rib*${CONFIG.paper.ribs}/.4-.085*seam)*scatter;
+  vec3 col=tex*mix(vec3(.76,.98,1.16),vec3(1.17,1.,.72),fwd)*(.14+trans)*uLight*1.05;
   float rim=1.-max(dot(N,V),0.);
-  col*=mix(vec3(1.),vec3(.86,.76,1.),rim*rim);           // edges: longer path through paper, deeper and bluer like the flyer
-  col+=vec3(1.,.84,.62)*fwd*fwd*.18*uLight;               // candle core bleeding through
+  col*=mix(vec3(1.),vec3(.45,.36,.85),rim);           // edges: longer path through paper, deeper and bluer like the flyer
+  col+=vec3(1.,.68,.38)*fwd*fwd*.13*tex.r*tex.g*uLight;               // candle core bleeding through
+  col+=vec3(.075,.042,.15)*rim*rim*scatter;
   col+=tex*uAmb*(.55+.45*max(dot(N,V),0.));              // room light on the outside
   col+=(hash(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.02;  // grain to sit in the camera image
   col=1.-exp(-col*1.25);
@@ -542,8 +560,8 @@ function petalTex(){return canvasTex(64,128,(x,w,h)=>{const g=x.createLinearGrad
 // leaves open from the base up, flowers pop open at the end, then everything sways a little
 const FLORA=[
   // leafy stems
-  {k:'leafy', d:.00, pts:[[-.34,-.24,0.0],[-.37,-.04,0.128],[-.41,.17,0.272],[-.40,.37,0.416],[-.33,.53,0.528]], leaves:16, ls:0.123, r:.0055},
-  {k:'leafy', d:.08, pts:[[.14,.02,0.0],[.22,.11,0.128],[.31,.22,0.272],[.38,.36,0.4],[.41,.50,0.48]], leaves:16, ls:0.116, r:.006},
+  {k:'leafy', d:.00, pts:[[-.34,-.24,0.0],[-.37,-.04,0.128],[-.41,.17,0.272],[-.42,.37,.36],[-.30,.51,.43]], leaves:16, ls:0.123, r:.0055},
+  {k:'leafy', d:.08, pts:[[.14,.02,0.0],[.22,.11,0.128],[.31,.22,0.272],[.41,.35,.36],[.39,.47,.43]], leaves:16, ls:0.116, r:.006},
   {k:'leafy', d:.22, pts:[[.30,-.30,0.0],[.37,-.37,0.112],[.43,-.47,0.24],[.45,-.58,0.336]], leaves:9, ls:0.102, r:.0045},
   {k:'leafy', d:.15, pts:[[-.30,-.30,0.0],[-.39,-.36,0.112],[-.46,-.45,0.24],[-.47,-.57,0.352]], leaves:8, ls:0.109, r:.0045},
   {k:'leafy', d:.30, pts:[[-.18,-.42,0.0],[-.10,-.47,0.112],[-.03,-.56,0.224],[.0,-.64,0.304]], leaves:6, ls:0.094, r:.005},
@@ -551,14 +569,18 @@ const FLORA=[
   {k:'mimosa', d:.05, pts:[[-.27,.12,0.0],[-.30,.23,0.128],[-.28,.33,0.272],[-.21,.43,0.4]], r:.005, balls:80},
   {k:'mimosa', d:.12, pts:[[.12,.12,0.0],[.17,.19,0.128],[.23,.25,0.256],[.31,.28,0.368]], r:.005, balls:75},
   // calla (pink) and anthurium (cream)
-  {k:'calla', d:.10, pts:[[-.31,-.14,0.0],[-.34,-.03,0.112],[-.33,.06,0.24]], r:.0065, h:0.225, col:'pink'},
-  {k:'calla', d:.18, pts:[[.30,-.40,0.0],[.31,-.29,0.128],[.28,-.21,0.24]], r:.0065, h:0.21, col:'cream'},
+  {k:'calla', d:.10, pts:[[-.31,-.14,0.0],[-.34,-.03,0.112],[-.35,.035,.21]], r:.0065, h:0.225, col:'pink'},
+  {k:'calla', d:.18, pts:[[.30,-.40,0.0],[.31,-.29,0.128],[.345,-.24,.21]], r:.0065, h:0.21, col:'cream'},
 ];
 let flora=[];
 function leafGeo(){
-  const s=new T.Shape(); s.moveTo(0,0); s.bezierCurveTo(.13,.22,.11,.68,0,1); s.bezierCurveTo(-.11,.68,-.13,.22,0,0);
-  const g=new T.ShapeGeometry(s,10), p=g.attributes.position, uv=g.attributes.uv;
-  for(let i=0;i<p.count;i++){const x=p.getX(i), y=p.getY(i); p.setZ(i,-.22*y*y+.9*Math.abs(x)); uv.setXY(i,x/.26+.5,y)}
+  // Two blades meeting on a raised midrib. Twist increases towards the tip.
+  const g=new T.PlaneGeometry(1,1,4,12), p=g.attributes.position, uv=g.attributes.uv;
+  for(let i=0;i<p.count;i++){
+    const y=uv.getY(i), side=2*uv.getX(i)-1;
+    const x=side*.136*Math.pow(Math.sin(Math.PI*y),.8)*(1.18-.45*y);
+    p.setXYZ(i,x+.07*y*y,y,-.28*y*y+.075*y-.56*Math.abs(x)+x*(y-.35));
+  }
   g.computeVertexNormals(); return g;
 }
 function leafTex(){return canvasTex(64,256,(x,w,h)=>{
@@ -572,15 +594,18 @@ function leafTex(){return canvasTex(64,256,(x,w,h)=>{
 })}
 // a spathe: a sheet wrapped into a funnel with a pointed, curled-back tip; opening faces local +z
 function spatheGeo(h,col){
-  const NU=36, NV=22, wrap=Math.PI*1.72, pos=[], cols=[], idx=[], c=new T.Color();
-  const base=new T.Color('#3f9e6a'), mid=new T.Color(col==='pink'?'#e0547e':'#e9d7a4'), lip=new T.Color(col==='pink'?'#b5133f':'#e0637f');
+  const NU=36, NV=22, wrap=Math.PI*1.91, pos=[], cols=[], idx=[], c=new T.Color();
+  const blush=new T.Color(0xffe4ca), base=new T.Color('#3f9e6a'), mid=new T.Color(col==='pink'?'#e0547e':'#e9d7a4'), lip=new T.Color(col==='pink'?'#b5133f':'#e0637f');
   for(let j=0;j<=NV;j++){const v=j/NV;
     for(let i=0;i<=NU;i++){const u=i/NU, ph=(u-.5)*wrap, back=Math.pow(Math.cos(ph/2),8);
       let r=.005+.055*Math.pow(v,1.5); r*=1+.35*smooth(.6,1,v)*(1-back);   // the lip flares open
-      const y=v*h*(1+.5*back*smooth(.3,1,v));                              // the back runs up into a point
-      const curl=.04*smooth(.75,1,v)*back;                                 // the tip bends back
+      const y=v*h*(.72+.62*back*smooth(.3,1,v)+.12*Math.sin(ph));                              // the back runs up into a point
+      const curl=.115*smooth(.68,1,v)*back;
+      r*=1+.14*Math.sin(2*ph+v)+.045*Math.cos(12*ph)*v;                                 // the tip bends back
       pos.push(Math.sin(ph)*r, y, -Math.cos(ph)*r-curl*h*2);
       c.copy(base).lerp(mid,smooth(.0,.25,v)).lerp(lip,smooth(.5,1,v)*(col==='pink'?.9:.45+.3*Math.abs(Math.sin(ph*5))));
+      c.multiplyScalar(.68+.26*v+.11*Math.cos(12*ph));
+      c.lerp(blush,.42*smooth(.93,1,v));
       cols.push(c.r,c.g,c.b);
     }}
   for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i, b=a+NU+1; idx.push(a,b,a+1, b,b+1,a+1)}
@@ -589,8 +614,8 @@ function spatheGeo(h,col){
 }
 function buildFlora(){
   const stemM=new T.MeshStandardMaterial({color:0x2e7f56,roughness:.6,emissive:0x061a10});
-  const leafM=new T.MeshStandardMaterial({map:leafTex(),side:T.DoubleSide,roughness:.55,emissive:0x04140c});
-  const spM=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.5,emissive:0x0a0406});
+  const leafM=new T.MeshStandardMaterial({map:leafTex(),side:T.DoubleSide,roughness:.74,envMapIntensity:.38,emissive:0x021109});
+  const spM=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.68,envMapIntensity:.42,emissive:0x160509});
   const lg=leafGeo(), pom=pompomTex(), Z=new T.Vector3(0,0,1);
   const X=new T.Vector3(), Y=new T.Vector3(), N=new T.Vector3(), M=new T.Matrix4();
   FLORA.forEach((f,fi)=>{
@@ -630,10 +655,10 @@ function buildFlora(){
       pts.userData.p.forEach(p=>{if(p.base==null) p.dead=true});
     }
     if(f.k==='calla'){
-      const head=new T.Group(); head.position.copy(curve.getPointAt(1)); orient(head,frame(1,0,.25),0); g.add(head);
+      const head=new T.Group(); head.position.copy(curve.getPointAt(1)); orient(head,frame(1,f.col==='pink'?-.28:.22,-.52),.32); g.add(head);
       head.add(new T.Mesh(spatheGeo(f.h,f.col),spM));
       const sx=new T.Mesh(new T.CapsuleGeometry(.011,f.h*.5,4,8),new T.MeshStandardMaterial({color:f.col==='pink'?0xf2c230:0xe8457a,roughness:.7,emissive:f.col==='pink'?0x3a2a00:0x300818}));
-      sx.position.set(0,f.h*.38,.012); sx.rotation.x=.18; head.add(sx);
+      sx.position.set(0,f.h*.56,.012); sx.rotation.x=.09; head.add(sx);
       head.traverse(o=>o.frustumCulled=false); head.scale.setScalar(.001); P.heads.push({m:head,u:1,s:1});
     }
     flora.push(P);
@@ -683,7 +708,7 @@ void main(){
   vec3 hot=vec3(1.,.82,.45);
   float a=ink*vis + ink*(edge+burnE*(1.-burn))*1.2;
   vec3 c=col*ink*vis + hot*ink*(edge*1.5+burnE*2.);
-  // soft glow behind the letters, and the date line in white
+  // soft glow behind the letters, and the subtitle in white
   float g=glow*m*(1.-uOut);
   vec3 haze=vec3(1.,.93,.95);
   c=c+haze*g*.85*(1.-a); a=a+g*.85*(1.-a);
@@ -693,7 +718,7 @@ void main(){
   gl_FragColor=vec4(c/max(a,.001),clamp(a,0.,1.));
 }`;
 let title, tapTitle, crown, crownP=0;
-function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
+function titleTex(name=CONFIG.live, line=CONFIG.venue){
   const W=1024, H=640, mk=()=>{const c=document.createElement('canvas'); c.width=W; c.height=H; return c};
   const a=mk(), ax=a.getContext('2d');
   ax.fillStyle='#fff'; ax.textAlign='center'; ax.textBaseline='middle';
@@ -701,11 +726,11 @@ function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
   ax.fillText(name,W/2,H*.43); ax.strokeStyle='#fff'; ax.lineWidth=fs*.035; ax.lineJoin='round'; ax.strokeText(name,W/2,H*.43);  // a little bolder
   const s=mk(), sx=s.getContext('2d'); sx.fillStyle='#fff'; sx.textAlign='center'; sx.textBaseline='middle';
   sx.font=`800 40px "Shippori Mincho B1",serif`;
-  // letter-spaced date line
+  // letter-spaced subtitle
   const sp=10, ws=[...line].map(ch=>sx.measureText(ch).width+sp), tw=ws.reduce((p,q)=>p+q,0); let x=W/2-tw/2;
   [...line].forEach((ch,i)=>{sx.fillText(ch,x+ws[i]/2,H*.85); x+=ws[i]});
   sx.fillRect(W/2-tw/2,H*.85-38,tw,2); sx.fillRect(W/2-tw/2,H*.85+36,tw,2);
-  // a soft haze around the letters and the date line, so they read even over the lantern
+  // a soft haze around the letters and the subtitle, so they read even over the lantern
   // (blurred at half size and scaled back up: the same soft haze for a quarter of the work)
   const h=document.createElement('canvas'); h.width=W/2; h.height=H/2; const hx=h.getContext('2d');
   hx.filter='blur(17px)'; hx.drawImage(a,0,0,W/2,H/2); hx.drawImage(a,0,0,W/2,H/2); hx.drawImage(s,0,0,W/2,H/2); hx.filter='blur(7px)'; hx.drawImage(a,0,0,W/2,H/2); hx.drawImage(s,0,0,W/2,H/2);
@@ -718,7 +743,7 @@ function titleTex(name=CONFIG.live, line=`${CONFIG.date}　${CONFIG.venue}`){
 }
 // one texture per name, made the first time it is needed
 const titleCache={};
-function titleTexFor(i){ if(!titleCache[i]) titleCache[i]=i<0?titleTex():titleTex(CONFIG.units[i].name,`${CONFIG.live}　${CONFIG.date}`); return titleCache[i]; }
+function titleTexFor(i){ if(!titleCache[i]) titleCache[i]=i<0?titleTex():titleTex(CONFIG.units[i].name,CONFIG.live); return titleCache[i]; }
 function buildTitle(){
   title=new T.Mesh(new T.PlaneGeometry(1.2,.75),new T.ShaderMaterial({uniforms:{uMap:{value:titleTexFor(-1)},uIn:{value:0},uOut:{value:0},uShine:{value:-1},uTime:U.time},
     vertexShader:TITLE_VS,fragmentShader:TITLE_FS,transparent:true,depthTest:false,depthWrite:false}));
@@ -955,7 +980,7 @@ function spin(){
   const now=performance.now()/1000;
   if(now-popT<TD+1.6){ spinT=now; pendingLabel=true; return }   // still in the opening: just turn
   tapT0=-10; tapBurst=true;
-  title.material.uniforms.uMap.value=titleTexFor(label); unitT0=now; unitBurst=false; pendingLabel=true; spinT=-10;
+  title.material.uniforms.uMap.value=titleTexFor(label); unitT0=now; unitBurst=false; pendingLabel=true; // Keep the current turn continuous when a second unit is tapped.
 }
 
 let last=0;
@@ -970,8 +995,9 @@ function animate(){
   if(devtest&&window.__t!=null) tt=window.__t;  // PC test: freeze the timeline
   // the title card comes first; the lantern timeline t starts TD later
   // a chosen name's title card (after the opening); when it bursts, the lantern turns to the new name
-  let ut=now-unitT0; if(devtest&&window.__ut!=null) ut=window.__ut;
-  if(ut<TD+.75){ stepTitle(ut); if(!unitBurst&&ut>TD-.15){unitBurst=true; burst('title'); spinT=now} }
+  let ut=(now-unitT0)*CONFIG.motion.changeSpeed; if(devtest&&window.__ut!=null) ut=window.__ut;
+  if(!unitBurst&&ut>TD-.15){unitBurst=true; burst('title'); spinT=now}
+  if(ut<TD+.75) stepTitle(ut);
   else stepTitle(tt);
   let tp=now-tapT0; if(devtest&&window.__tp!=null) tp=window.__tp;
   stepTapTitle(tp); if(!tapBurst&&tp>TAP_D-.15){tapBurst=true; burst('tapTitle')}
@@ -989,14 +1015,16 @@ function animate(){
   hider.visible=paper;
 
   lantern.visible=t>.42;
-  const rise=ease(clamp01((t-.42)/.63)), open=t<.8?0:easeBack(clamp01((t-.8)/.75)), straight=ease(clamp01((t-.8)/.6));
+  const rise=smooth(.42,.42+CONFIG.motion.rise,t), straight=smooth(.8,1.62,t);
+  const phase=clamp01((t-.8)/CONFIG.motion.unfold);
+  const open=smooth(0,.79,phase)+.045*Math.pow(Math.sin(Math.PI*smooth(.52,1,phase)),2);
   foldBody(open);
   const zEnd=R*K+.03, z0=-(R*K+.06);
   const flick=1+.035*Math.sin(now*13.1)*Math.sin(now*7.3+1)+.02*Math.sin(now*23.7)+.015*Math.sin(now*3.1);
-  const lit=(.45+.55*smooth(.9,1.45,t)+.45*Math.exp(-Math.pow((t-1.5)/.13,2)))*flick;
+  const lit=(.45+.55*smooth(.9,1.45,t)+.17*Math.exp(-Math.pow((t-1.5)/.24,2)))*flick;
   U.light.value=lit;
   capTop.material.emissiveIntensity=.9*lit;
-  bulb.intensity=lantern.visible?1.1*lit:0; bulb.distance=1.1*K*3*anchor.scale.x;
+  bulb.intensity=lantern.visible?.58*lit:0; bulb.distance=1.1*K*3*anchor.scale.x;
 
   const tilt=FLY.lantern.tilt*(1-straight), hh=PIV*K;
   const sc=1-(1-FLY.lantern.show)*straight;
@@ -1019,7 +1047,7 @@ function animate(){
   camera.getWorldPosition(_cam); pivot.updateMatrixWorld(); pivot.worldToLocal(_cam); _cam.sub(lantern.position);
   const want=Math.atan2(_cam.x,_cam.z); let dA=want-face; dA=Math.atan2(Math.sin(dA),Math.cos(dA)); face+=dA*Math.min(1,dt*5);
   let ry=face+Math.sin(now*.55)*.07*straight;
-  const s=(now-spinT)/1.1; if(s>=0&&s<=1){ ry+=easeIO(s)*Math.PI*2; if(pendingLabel&&s>.5){pendingLabel=false; setLabel(); burst('twinkle')} }
+  const s=(now-spinT)/CONFIG.motion.turn; if(s>=0&&s<=1){ ry+=easeIO(s)*Math.PI*2; if(unitBurst&&pendingLabel&&s>.5){pendingLabel=false; setLabel(); burst('twinkle')} }
   else if(pendingLabel&&unitBurst){pendingLabel=false; setLabel()}
   lantern.rotation.y=ry;
 
@@ -1027,8 +1055,8 @@ function animate(){
   bulb.position.set(0,-.1,0); lantern.localToWorld(bulb.position); anchor.worldToLocal(bulb.position);
   stepCrown(dt,now,label>=0&&!pendingLabel&&ut>TD+.4&&tt>TD+1.6);
   const out=smooth(.95,1.5,t);
-  pool.position.set(_c.x,_c.y-.03,.003); pool.scale.set(.8,.95,1); pool.material.opacity=paper?out*.6*lit:0;
-  shadow.position.set(_c.x+.03,_c.y-.06,.002); shadow.scale.set(.5,.82,1); shadow.rotation.z=tilt; shadow.material.opacity=paper?out*.85:0;
+  pool.position.set(_c.x,_c.y-.03,.003); pool.scale.set(.8,.95,1); pool.material.opacity=paper?out*.34*lit:0;
+  shadow.position.set(_c.x+.03,_c.y-.06,.002); shadow.scale.set(.67,.91,1); shadow.rotation.z=tilt; shadow.material.opacity=paper?out*.96:0;
   glowSpr.position.set(_c.x,_c.y,_c.z-.04); glowSpr.material.opacity=Math.min(1,lit)*.28*smooth(.6,1.2,t);
 
   renderer.getDrawingBufferSize(_db); const px=_db.y/2*anchor.scale.x;
@@ -1144,7 +1172,7 @@ function addGlow(x,OW,OH,L){
   sx.drawImage(x.canvas,0,0,w,h); const d=sx.getImageData(0,0,w,h), p=d.data, ar=OW/OH;
   for(let i=0;i<p.length;i+=4){const px=(i>>2)%w, py=(i>>2)/w|0;
     const dx=(px/w-L.x)*ar, dy=py/h-L.y, m=Math.pow(clamp01(1-Math.hypot(dx,dy*.8)/(L.r*2.1)),1.4);
-    const l=Math.max(p[i],p[i+1],p[i+2])/255, k=Math.pow(clamp01((l-.82)/.18),2)*m*.8;
+    const l=Math.max(p[i],p[i+1],p[i+2])/255, k=Math.pow(clamp01((l-.82)/.18),2)*m*CONFIG.paper.glow;
     p[i]*=k; p[i+1]*=k*.92; p[i+2]*=k*.8}
   sx.putImageData(d,0,0);
   const blur=(src,f)=>{const c=document.createElement('canvas');c.width=Math.max(2,src.width*f|0);c.height=Math.max(2,src.height*f|0);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c};
@@ -1152,19 +1180,10 @@ function addGlow(x,OW,OH,L){
   x.save(); x.globalCompositeOperation='screen'; x.imageSmoothingQuality='high';
   x.globalAlpha=.2; x.drawImage(b0,0,0,OW,OH); x.globalAlpha=.25; x.drawImage(b1,0,0,OW,OH); x.globalAlpha=.3; x.drawImage(b2,0,0,OW,OH);
   [s,b0,b1,b2].forEach(freeCanvas);
-  const g=x.createRadialGradient(L.x*OW,L.y*OH,0,L.x*OW,L.y*OH,L.r*OH*2.6);
-  
   x.restore();
 }
 // ---- the photo: an instant-film print. Off-white frame, film colour + grain + light leak,
-// small type in the margin (title, date, venue, optional line-up).
-const EVENT=(()=>{const [y,m,d]=CONFIG.date.split('.').map(Number);return {y,m,d}})();
-function shotMode(){
-  if(devtest&&/pre/.test(location.hash)) return 'pre'; if(devtest&&/day/.test(location.hash)) return 'day';
-  const n=new Date(), ev=new Date(EVENT.y,EVENT.m-1,EVENT.d), today=new Date(n.getFullYear(),n.getMonth(),n.getDate());
-  return today<ev?'pre':today.getTime()===ev.getTime()?'day':'after';
-}
-let shotImg=null, shotL=null, shotBlob=null, shotTime=null, kouban=true, frame=true;
+let shotImg=null, shotL=null, shotBlob=null, shotLabel=-1, kouban=CONFIG.photo.lineup, frame=true;
 const MINCHO='"Shippori Mincho B1","Hiragino Mincho ProN",serif';
 const INK='#2b1d22', PAPER='#f5f1ea';
 
@@ -1184,9 +1203,9 @@ function filmGrade(x,w,h){
 function spaced(x,txt,px,py,sp){ // letter-spaced text (canvas letterSpacing is not everywhere yet)
   let cx=px; for(const ch of txt){x.fillText(ch,cx,py); cx+=x.measureText(ch).width+sp} return cx;
 }
-function compose(img,L,mode){
+function compose(img,L){
   // frame=false: the photo alone, full 3:4 (no white border, no text)
-  const OW=1080, OH=1440, M=frame?54:0, B=frame?(kouban?470:200):0, PW=OW-2*M, PH=OH-M-B;
+  const OW=1080, OH=1440, M=frame?40:0, B=frame?(kouban?470:164):0, PW=OW-2*M, PH=OH-M-B;
   const out=document.createElement('canvas'); out.width=OW; out.height=OH; const x=out.getContext('2d');
   if(!x) throw new Error('canvas');
   // paper
@@ -1199,18 +1218,18 @@ function compose(img,L,mode){
   if(L&&L.top!=null){ // frame 本丸3 and the lantern together: centre the pair, or keep 本丸3's top if they do not both fit
     const t=L.top*ih-ch*.05, bt=(L.y+L.r*1.1)*ih; oy=bt-t<=ch?(t+bt)/2-ch/2:t; oy=Math.min(ih-ch,Math.max(0,oy)); }
   let ox=(iw-cw)/2; if(L) ox=Math.min(iw-cw,Math.max(0,L.x*iw-cw*.5));
-  p.drawImage(img,ox,oy,cw,ch,0,0,PW,PH);
+  p.imageSmoothingQuality="high"; p.drawImage(img,ox,oy,cw,ch,0,0,PW,PH);
   if(L) addGlow(p,PW,PH,{x:(L.x*iw-ox)/cw, y:(L.y*ih-oy)/ch, r:L.r*ih/ch});
   filmGrade(p,PW,PH);
   // light leak from the top corner in the flyer's pink/orange, a faint one bottom right
   p.save(); p.globalCompositeOperation='screen';
-  let g=p.createRadialGradient(-PW*.05,PH*.08,0,-PW*.05,PH*.08,PW*.75); g.addColorStop(0,'rgba(255,120,70,.35)'); g.addColorStop(.45,'rgba(240,80,120,.1)'); g.addColorStop(1,'rgba(240,80,120,0)');
+  let g=p.createRadialGradient(-PW*.05,PH*.08,0,-PW*.05,PH*.08,PW*.75); g.addColorStop(0,'rgba(255,120,70,.16)'); g.addColorStop(.45,'rgba(240,80,120,.1)'); g.addColorStop(1,'rgba(240,80,120,0)');
   p.fillStyle=g; p.fillRect(0,0,PW,PH);
-  g=p.createRadialGradient(PW*1.05,PH*.95,0,PW*1.05,PH*.95,PW*.45); g.addColorStop(0,'rgba(255,170,90,.28)'); g.addColorStop(1,'rgba(255,170,90,0)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
+  g=p.createRadialGradient(PW*1.05,PH*.95,0,PW*1.05,PH*.95,PW*.45); g.addColorStop(0,'rgba(255,170,90,.13)'); g.addColorStop(1,'rgba(255,170,90,0)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
   p.restore();
   // vignette and grain
   g=p.createRadialGradient(PW/2,PH*.45,PH*.35,PW/2,PH*.5,PH*.8); g.addColorStop(0,'rgba(20,8,14,0)'); g.addColorStop(1,'rgba(20,8,14,.45)'); p.fillStyle=g; p.fillRect(0,0,PW,PH);
-  p.save(); p.globalAlpha=.2; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
+  p.save(); p.globalAlpha=CONFIG.photo.grain; p.globalCompositeOperation='overlay'; for(let yy=0;yy<PH;yy+=240)for(let xx=0;xx<PW;xx+=240)p.drawImage(gC,xx,yy,240,240); p.restore();
   if(!frame){ freeCanvas(out); return ph; }
   x.drawImage(ph,M,M); freeCanvas(ph);
   x.fillStyle='rgba(0,0,0,.08)'; x.fillRect(M,M+PH,PW,2); // print edge
@@ -1219,10 +1238,10 @@ function compose(img,L,mode){
   const y0=M+PH;
   x.fillStyle=INK; x.textBaseline='alphabetic'; x.textAlign='left';
   if(kouban){
-    // a printed line-up card: 『本丸3』, date and venue, then a two-column table of the units
+    // a printed line-up card: 『本丸3』, venue, then a two-column table of the units
     const cx=OW/2; x.textAlign='center';
     x.font=`800 58px ${MINCHO}`; x.fillText(`『${CONFIG.live}』`,cx,y0+80);
-    x.font=`800 26px ${MINCHO}`; x.fillStyle='#3a2a30'; x.fillText(`${CONFIG.date}　${CONFIG.venue}`,cx,y0+122);
+    x.font=`800 26px ${MINCHO}`; x.fillStyle='#3a2a30'; x.fillText(CONFIG.venue,cx,y0+122);
     const names=CONFIG.units.map(u=>u.name), rows=Math.max(1,Math.ceil(names.length/2));
     const tx=M+28, tw=PW-56, ty=y0+146, rh=Math.min(50,250/rows), th=rh*rows, cw=tw/2;
     for(let r=0;r<rows;r++) if(r%2){x.fillStyle='#e4dfda'; x.fillRect(tx,ty+r*rh,tw,rh)}
@@ -1236,9 +1255,12 @@ function compose(img,L,mode){
       x.fillText(n,tx+cw*(col+.5),ty+rh*(r+.54))});
     x.textBaseline='alphabetic';
   } else {
-    x.font=`800 64px ${MINCHO}`; x.fillText(CONFIG.live,M+4,y0+92);
+    x.fillStyle='#be104c'; x.font=`800 72px ${MINCHO}`; x.fillText(CONFIG.live,M+4,y0+104);
+    x.fillStyle='#cb994a'; x.fillRect(M+230,y0+41,2,82);
+    x.fillStyle=INK; x.font=`800 42px ${MINCHO}`;
+    x.fillText(shotLabel<0?'#'+CONFIG.hashtag:CONFIG.units[shotLabel].name,M+268,y0+76,PW-280);
     x.font=`700 22px ${MINCHO}`; x.fillStyle='#7d6670';
-    spaced(x,`${CONFIG.date}　${CONFIG.venue}`,M+6,y0+132,2.5);
+    spaced(x,CONFIG.venue,M+270,y0+118,2.5);
   }
   if(CONFIG.organizer){x.font=`700 20px ${MINCHO}`; x.fillStyle='#7d6670'; x.textAlign='right'; x.fillText('@'+CONFIG.organizer,OW-M-4,OH-(kouban?18:32))}
   return out;
@@ -1247,9 +1269,9 @@ function compose(img,L,mode){
 function postText(){ return `#${CONFIG.hashtag}`; }
 function renderShot(){
   if(!shotImg) return Promise.resolve();
-  const c=compose(shotImg,shotL,shotMode());
+  const c=compose(shotImg,shotL);
   return new Promise((res,rej)=>c.toBlob(b=>{ freeCanvas(c); if(!b) return rej(new Error('blob'));
-    shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b); $('#shot').src=shotURL; res() },'image/jpeg',.93));
+    shotBlob=b; if(shotURL) URL.revokeObjectURL(shotURL); shotURL=URL.createObjectURL(b); $('#shot').src=shotURL; res() },'image/jpeg',CONFIG.photo.quality));
 }
 // the photo is read straight from the AR canvas right after it is drawn (camera image + 3D), in our own onRender.
 // (XR8.CanvasScreenshot gave a broken image on iPhone: 「写真を作れませんでした（[object Event]）」)
@@ -1278,6 +1300,7 @@ async function takePhoto(){
 let toastT=0;
 function toast(msg,ms=4000){ const h=$('#hint'); h.textContent=msg; h.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{h.hidden=true},ms) }
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+$('#koubanSw').checked=kouban;
 $('#koubanSw').addEventListener('change',e=>{kouban=e.target.checked; renderShot().catch(e=>console.error(e))});
 $('#frameSw').addEventListener('change',e=>{frame=e.target.checked; $('#koubanLbl').hidden=!frame; renderShot().catch(e=>console.error(e))});
 let shooting=false;
@@ -1285,7 +1308,7 @@ $('#shoot').addEventListener('click',async()=>{
   if(shooting) return; shooting=true;
   const btn=$('#shoot'); btn.disabled=true; btn.style.opacity=.5;   // shows the tap was taken (making the photo takes a moment)
   try{
-    shotL=lanternOnScreen(); shotTime=new Date();
+    shotL=lanternOnScreen(); shotLabel=displayedLabel;
     const prev=shotImg; shotImg=await takePhoto(); if(prev&&prev!==shotImg&&prev.getContext) freeCanvas(prev);
     await renderShot(); $('#shareNote').textContent='画像を長押しでも保存できます。'; $('#shotSheet').hidden=false; $('#shotSheet').scrollTop=0;
   }catch(err){ console.error(err);

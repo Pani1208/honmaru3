@@ -2,7 +2,7 @@ const {chromium}=require('playwright'); const http=require('http'),fs=require('f
 const S=process.argv[2], ROOT=require('path').resolve(__dirname,'..');  // S = 作業フォルダ（vendor/ と flyer.y4m を置く）
 const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0].split('#')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();return}const ext=path.extname(f);r.writeHead(200,{'content-type':{'.html':'text/html','.js':'application/javascript','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png'}[ext]||'application/octet-stream'});r.end(d)})}).listen(8766);
 (async()=>{
- const b=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-video-capture='+S+'/flyer.y4m','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-video-capture='+S+'/flyer.y4m','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const route=async pg=>{
   await pg.route('https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/**',r=>r.fulfill({path:S+'/vendor/8thwall-engine-binary-1.0.0/package/dist/'+r.request().url().split('/dist/')[1].split('?')[0]}));
   await pg.route('https://cdn.jsdelivr.net/npm/three@0.147.0/**',r=>r.fulfill({path:S+'/vendor/three-0.147.0/package/'+r.request().url().split('three@0.147.0/')[1],contentType:'application/javascript'}));
@@ -25,6 +25,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
  await pg.click('#goBtn');
  try{await pg.waitForFunction("document.querySelector('#scan').hidden",null,{timeout:60000});console.log('FOUND')}catch(e){console.log('not found')}
  await pg.waitForTimeout(5000);
+ await pg.screenshot({path:S+'/found.png'});
  await pg.click('.chip[data-i="'+(process.argv[4]||'2')+'"]'); await pg.waitForTimeout(6000);
  await pg.screenshot({path:S+'/ar.png'});
  await pg.evaluate(()=>document.querySelector('#shoot').click()); await pg.waitForSelector('#shotSheet:not([hidden])',{timeout:30000}); await pg.waitForTimeout(2000);
